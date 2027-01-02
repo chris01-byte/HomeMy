@@ -23,6 +23,9 @@ def test_battery_sign_and_charging():
     s["status"]["requests"] = ["Laden"]
     b = convert.battery(s)
     assert b["current"] == 1.5 and math.isnan(b["percentage"]) and b["power_supply_status"] == convert.STATUS_CHARGING
+    s = snap(meas={"batt_v": 41.1, "batt_a": 0.015, "charge_a": 0.0, "soc_pct": 95.0})       # waiting at the charging station
+    s["status"]["request_codes"] = ["STATION_SUPPLY"]
+    assert convert.battery(s)["power_supply_status"] == convert.STATUS_NOT_CHARGING
     b = convert.battery({})
     assert math.isnan(b["voltage"]) and math.isnan(b["current"]) and not b["present"]
 

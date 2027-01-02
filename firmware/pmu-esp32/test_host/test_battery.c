@@ -1,4 +1,5 @@
-/* Host tests: charging detection, Hall sensor check, state of charge, capacity measurement, battery record. */
+/* Host tests: charging detection, charging station, Hall sensor check, state of charge, capacity measurement, battery
+ * record. Sensor values as in the data sheet of the TMCS1108A2U at 3.3 V: 330 mV, 100 mV/A. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -57,11 +58,11 @@ static void fx_init(void)
     pmu_params_init(&F.p, (pmu_param_storage_t){no_load, NULL, NULL, NULL}, NULL, NULL);
     pmu_ev_init(&F.e, (pmu_log_storage_t){0, NULL, NULL, NULL, 0}, nt, &F.notes);
     pmu_bat_init(&F.b, ram(&F.bat_ram, true), 0);
-    F.in = (pmu_bat_input_t){.hall_mv = 1122, .charge_ma = 0, .batt_ma = 3000, .rest_mv = 39000, .uv_stage = 0};
+    F.in = (pmu_bat_input_t){.hall_mv = 330, .charge_ma = 0, .batt_ma = 3000, .rest_mv = 39000, .uv_stage = 0};
 }
 static void hall_amps(double a)
 {
-    F.in.hall_mv = 1122 + (int32_t)(a * 89.8);
+    F.in.hall_mv = 330 + (int32_t)(a * 100);
     F.in.charge_ma = (int32_t)(a * 1000);
 }
 static void run(uint32_t ms, uint32_t step)
@@ -97,6 +98,92 @@ static void test_charging_detection(void)
     CHECK(F.bat_ram.writes >= 2);                      /* record at start and end */
 }
 
+/* FW-95: the charging station supplies the computer, with and without charging the battery. */
+static void test_station_supply(void)
+{
+    fx_init();
+    F.in.batt_ma = 15;                                 /* what the PMU alone takes; the computer is not running */
+    run(20000, 10);
+    CHECK(!pmu_bat_station(&F.b));
+    F.in.linux_alive = true;
+    run(2900, 10);
+    CHECK(!pmu_bat_station(&F.b));
+    run(200, 10);
+    CHECK(pmu_bat_station(&F.b) && !pmu_bat_charging(&F.b) && last_value(&F.notes, PMU_EV_STATION_SUPPLY) == 15);
+    F.in.linux_alive = false;                          /* the computer restarts at the station */
+    run(60000, 10);
+    F.in.batt_ma = PMU_MEAS_INVALID;                   /* a missing reading changes nothing */
+    run(900, 10);
+    CHECK(pmu_bat_station(&F.b));
+    F.in.batt_ma = -5;                                 /* leakage of the diodes */
+    run(6000, 10);
+    CHECK(pmu_bat_station(&F.b));
+    F.in.linux_alive = true;
+    F.in.batt_ma = 250;                                /* the computer takes more than the station delivers: still docked */
+    run(20000, 10);
+    CHECK(pmu_bat_station(&F.b));
+    F.in.batt_ma = 600;                                /* the station has switched off, the battery takes over */
+    run(4900, 10);
+    CHECK(pmu_bat_station(&F.b));                      /* charge_release_ms, like charging */
+    run(200, 10);
+    CHECK(!pmu_bat_station(&F.b) && !pmu_ev_active(&F.e, PMU_EV_STATION_SUPPLY));
+    for (int k = 0; k < 20; k++) {                     /* short gaps in the current are no station */
+        F.in.batt_ma = k % 2 ? 20 : 700;
+        run(2500, 10);
+        CHECK(!pmu_bat_station(&F.b));
+    }
+    set(0x0508, 0);                                    /* set up without the sensor: no station, nothing to lock */
+    F.in.batt_ma = 15;
+    run(20000, 10);
+    CHECK(!pmu_bat_station(&F.b));
+}
+
+/* FW-96: a battery charged while the PMU was off. */
+static void test_switched_on(void)
+{
+    static const struct { int32_t rest_mv, soc; } CURVE[] = {        /* voltage without load drop -> 10 % below the curve */
+        {33000, -1}, {35300, 100}, {36100, 250}, {36900, 400}, {38100, 550}, {39300, 700}, {40050, 775}, {42000, 850}};
+    for (size_t k = 0; k < sizeof CURVE / sizeof CURVE[0]; k++) {
+        fx_init();
+        set(0x010B, 17500);
+        F.in.rest_mv = 41500;
+        run(11000, 100);
+        F.in.rest_mv = 35000;
+        F.in.batt_ma = 20000;
+        run(2835000, 1000);                                          /* 15750 mAh -> 5 % */
+        CHECK(pmu_bat_soc(&F.b) >= 48 && pmu_bat_soc(&F.b) <= 51 && !F.b.raised);
+        pmu_bat_switched_on(&F.b, &F.p, CURVE[k].rest_mv, &F.e, F.t);
+        int32_t soc = pmu_bat_soc(&F.b), want = CURVE[k].soc < 50 ? 50 : CURVE[k].soc;
+        CHECK(soc >= want - 2 && soc <= want + 1 && F.b.raised == (CURVE[k].soc > 50));
+        CHECK(!F.b.raised || (last_value(&F.notes, PMU_EV_SOC_RAISED) >= 48 && last_value(&F.notes, PMU_EV_SOC_RAISED) <= 51));
+        int32_t rel = pmu_bat_rel_mah(&F.b);
+        pmu_bat_switched_on(&F.b, &F.p, CURVE[k].rest_mv, &F.e, F.t);    /* switched on again: no second rise ... */
+        pmu_bat_switched_on(&F.b, &F.p, 34000, &F.e, F.t);               /* ... and never down */
+        CHECK(pmu_bat_rel_mah(&F.b) == rel);
+    }
+    /* The raised count is in the record, and no capacity is measured from this cycle: part of the charge was not counted. */
+    pmu_battery_t b2;
+    pmu_bat_init(&b2, ram(&F.bat_ram, false), 0);
+    CHECK(b2.raised && b2.ref && pmu_bat_rel_mah(&b2) == pmu_bat_rel_mah(&F.b));
+    F.in.batt_ma = 15000;
+    run(1800000, 1000);                                              /* 7500 mAh */
+    F.in.uv_stage = 3;
+    run(1000, 1000);
+    CHECK(F.b.capacity_measured_mah == 0 && pmu_bat_soc(&F.b) == 0);
+    F.in.uv_stage = 0;
+    F.in.batt_ma = 0;
+    F.in.rest_mv = 41500;
+    run(11000, 100);
+    CHECK(!F.b.raised && pmu_bat_soc(&F.b) == 950);                  /* the next full point ends that */
+    /* Without a known full point or capacity there is nothing to raise. */
+    fx_init();
+    pmu_bat_switched_on(&F.b, &F.p, 40000, &F.e, 0);
+    set(0x010B, 17500);
+    pmu_bat_switched_on(&F.b, &F.p, 40000, &F.e, 0);
+    pmu_bat_switched_on(&F.b, &F.p, PMU_MEAS_INVALID, &F.e, 0);
+    CHECK(!F.b.raised && pmu_bat_soc(&F.b) == PMU_INVALID_U16 && last_value(&F.notes, PMU_EV_SOC_RAISED) == INT32_MIN);
+}
+
 static void test_hall_invalid(void)
 {
     fx_init();
@@ -107,7 +194,7 @@ static void test_hall_invalid(void)
     run(100, 10);
     CHECK(pmu_ev_active(&F.e, PMU_EV_HALL_NO_SIGNAL) && F.b.no_signal && F.b.hall_avg_mv == PMU_MEAS_INVALID);
     CHECK(pmu_ev_stop(&F.e) == PMU_STOP_PLANNED && !pmu_ev_active(&F.e, PMU_EV_HALL_SIGNAL_INVALID));
-    F.in.hall_mv = PMU_ADC_OVERRANGE;                  /* short to 3.3 V: 2.2 V at the pin, perhaps a foreign voltage */
+    F.in.hall_mv = PMU_ADC_OVERRANGE;                  /* short to 3.3 V, or a foreign voltage */
     run(500, 10);
     CHECK(pmu_ev_active(&F.e, PMU_EV_HALL_SIGNAL_INVALID) && !pmu_bat_charging(&F.b) && !F.b.no_signal);
     CHECK(pmu_ev_stop(&F.e) == PMU_STOP_PLANNED && last_value(&F.notes, PMU_EV_HALL_SIGNAL_INVALID) == 3300);
@@ -124,9 +211,9 @@ static void test_hall_invalid(void)
     CHECK(pmu_param_write(&F.p, 0x0508, 1, true, 0) == PMU_PS_OK);
     hall_amps(0.0);
     run(300, 10);
-    F.in.hall_mv = 1134;                               /* zero point a little off: the average follows */
+    F.in.hall_mv = 342;                                /* zero point a little off: the average follows */
     run(5000, 10);
-    CHECK(F.b.hall_avg_mv >= 1133 && F.b.hall_avg_mv <= 1134);
+    CHECK(F.b.hall_avg_mv >= 341 && F.b.hall_avg_mv <= 342);
 }
 
 static void test_soc_full_count_dock(void)
@@ -248,7 +335,9 @@ static void test_record_wear(void)
 int main(void)
 {
     test_charging_detection();
+    test_station_supply();
     test_hall_invalid();
+    test_switched_on();
     test_soc_full_count_dock();
     test_capacity_measurement_and_record();
     test_record_wear();

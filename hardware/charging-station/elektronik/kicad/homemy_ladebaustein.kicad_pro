@@ -1,0 +1,13 @@
+{
+  "meta": {
+    "filename": "homemy_ladebaustein.kicad_pro",
+    "version": 3
+  },
+  "board": {
+    "design_settings": {
+      "rules": {
+        "min_resolved_spokes": 1
+      }
+    }
+  }
+}

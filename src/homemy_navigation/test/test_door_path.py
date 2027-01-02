@@ -1047,6 +1047,90 @@ def test_a_handle_beside_which_it_cannot_turn_has_to_be_passed():
     assert not not_reached(door, {(-1, 1): out[1, 1]}, scan, Limits(), 0.10) and not not_reached(door, {}, scan, Limits(), 0.10)
 
 
+def with_a_table_behind(side, table=1.25, turns=1):
+    """(doors, scan, handle, table, route): behind a narrow door stands a low table, which only the L2 sees, and beside the way the open leaf
+    (side 1: to the left). The route turns away from the leaf (turns 1) right behind the posts, or round its end."""
+
+    front, flip = WALL_X - 0.05, lambda points: np.asarray(points) * (1.0, side) + (0.0, 1.0 - side)
+    scan, handle = with_a_leaf(NARROW, 1)
+    low = np.array([(x, y) for x in np.arange(front + table, front + table + 0.6, 0.04) for y in np.arange(0.55, 1.45, 0.04)])
+    way = [(0.35, 0.0), (0.70, 0.40), (0.78, 0.9), (0.78, 2.4)] if turns > 0 else [(0.55, 0.05), (1.10, 0.0), (1.15, -0.9), (1.15, -2.4)]
+    route = resample(flip([(0.6, 1.0), *((front + x, 1.0 - y) for x, y in way)]), 0.05)
+    doors = DoorPath(wall(WALL_X, 1.0, width=NARROW - 0.03), HALF_CELL)
+    doors.set_path(route)
+    return doors, flip(scan), flip(handle), flip(low + RNG.normal(0.0, 0.005, low.shape)), route
+
+
+def looks_from(doors, robot, scan, handle, low, times=4):
+    for _ in range(times):
+        doors.look(robot, scan)
+        doors.look_beside(robot, handle)
+        path = doors.result(robot, scan, low)
+    return path
+
+
+@pytest.mark.parametrize("side", [1, -1])
+@pytest.mark.parametrize("table", [1.10, 1.25, 1.32])
+def test_where_there_is_no_room_behind_the_handle_it_moves_over_and_turns_off_before_it(side, table):
+    """Past the handle it came too near to the table to turn. So the door counted as blocked, and the robot stood in front of it until the mission
+    gave up, although its route led away from the leaf right behind the posts (calculated drives, homes 37 and 70, 2027-01-01)."""
+
+    doors, scan, handle, low, route = with_a_table_behind(side, table)
+    path = looks_from(doors, (1.0, 1.01, 0.0), scan, handle, low)
+    [p] = doors.passages
+    assert p.beside(doors.limits).keys() == {(1, side)} == p.short_of and not p.passes()           # it knows the handle, and does not go past it
+    assert not doors.waiting and p.fitted and 0.37 <= p.after < p.bent[1, side].begin - 0.05
+    around = np.vstack([scan, low, jut_points(p.seen, p.bent)])
+    assert clearance(p.used.point(p.after)[None], around) > Limits().turning_radius + Limits().margin        # there it can turn on the spot
+    assert clearance(path[p.seen.local(path)[:, 0] > p.after], around) > Limits().half_width + Limits().margin
+    assert np.abs(between(path, p.seen, 0.20)[:, 1]).max() < 0.015 and path[-1] == pytest.approx(route[-1])
+    # And so it goes on all the way there, and while it turns.
+    for along, turned in ((-0.30, 0.0), (0.0, 0.0), (0.20, 0.0), (0.35, 0.0), (p.after, -side * math.radians(40.0)), (p.after, -side * math.radians(80.0))):
+        looks_from(doors, (*p.used.point(along), turned + p.used.slope(along)), scan, handle, low, 1)
+        assert not doors.waiting and not p.holds_the_arms((*p.used.point(along), turned), doors.limits) or along < 0.35
+
+
+@pytest.mark.parametrize("side", [1, -1])
+def test_with_room_behind_the_handle_it_still_goes_past_it(side):
+    doors, scan, handle, low, route = with_a_table_behind(side, 1.80)
+    looks_from(doors, (1.0, 1.01, 0.0), scan, handle, low)
+    [p] = doors.passages
+    assert not doors.waiting and p.fitted and p.passes().keys() == {(1, side)} and p.after > p.bent[1, side].end + 0.25
+
+
+@pytest.mark.parametrize("side", [1, -1])
+def test_round_the_end_of_the_leaf_no_way_leads_before_the_handle(side):
+    """There the door is blocked, as it always was: to the other side of the leaf it gets only behind it, and there stands the table."""
+
+    doors, scan, handle, low, route = with_a_table_behind(side, turns=-1)
+    path = looks_from(doors, (1.0, 1.01, 0.0), scan, handle, low)
+    assert doors.waiting == "blocked" and not doors.passages[0].fitted and path[-1, 0] < WALL_X
+
+
+@pytest.mark.parametrize("side", [1, -1])
+@pytest.mark.parametrize("along", [0.05, 0.30, 0.45])
+def test_between_the_posts_one_answer_changes_nothing_about_passing_the_handle_or_turning_off(side, along):
+    """In the middle of the bend round a handle the way behind it seems shut for one answer. It must not turn off there: an arm is beside the handle."""
+
+    doors, scan, handle, low, route = with_a_table_behind(side, 1.80)
+    looks_from(doors, (1.0, 1.01, 0.0), scan, handle, low)
+    [p] = doors.passages
+    near = with_a_table_behind(side, 1.10)[3]                           # somebody comes by
+    robot = (*p.used.point(along), p.used.slope(along))
+    path = looks_from(doors, robot, scan, handle, near, 1)
+    assert p.passes().keys() == {(1, side)} and p.used.handle_behind > 0.5 and not p.turns_off and p.seen.local(path)[:, 0].max() > 0.95
+
+    doors, scan, handle, low, route = with_a_table_behind(side, 1.25)
+    looks_from(doors, (1.0, 1.01, 0.0), scan, handle, low)
+    [p] = doors.passages
+    robot = (*p.used.point(along), p.used.slope(along))
+    path = looks_from(doors, robot, scan, handle, np.empty((0, 2)), 1)  # the L2 does not show the table once
+    onward = path[p.seen.local(path)[:, 0] > p.after]
+    assert p.turns_off and not p.passes() and p.after < 0.6
+    if not doors.over:                                                  # on a threshold every path leads straight on for a moment
+        assert clearance(onward, jut_points(p.seen, p.bent)) > Limits().turning_radius + Limits().margin      # and away from the handle
+
+
 def wide_open(aside=0.50):
     """(doors, scan, handle): the leaf behind a 0.74 m door stands wide open, 0.50 m to the right of the way, with its handle 6 cm out of it."""
 
@@ -3068,6 +3152,25 @@ def test_for_another_way_it_gets_as_long_as_for_the_first():
     assert not asks(3) and robot.way.stood_for(robot.now) >= 2.0
     robot.way.has_another_way(robot.now)
     assert robot.way.stood_for(robot.now) == 0.0 and not asks(3) and asks(3)
+
+
+def test_while_it_moves_it_is_not_held():
+    """It had just turned onto its path by itself, beside the handle, and was rolling again (long drive "nothalt", GitHub, 2027-01-01)."""
+
+    robot, held = Drive().comes(), []
+
+    def goes(seconds, speed=0.0, turn=0.0):
+        for _ in range(round(seconds / 0.05)):
+            robot.now += 0.05
+            robot.wheels += np.array([speed * math.cos(robot.wheels[2]), speed * math.sin(robot.wheels[2]), turn]) * 0.05
+            robot.way.drive(robot.now, *robot.wheels)
+            held.append(robot.way.stood_for(robot.now))
+
+    goes(2.5, turn=-0.05)
+    goes(0.9, speed=0.05)
+    assert not any(held)
+    goes(2.0)                                                           # and now something holds it
+    assert 0.4 <= 0.05 * next(k for k, seconds in enumerate(held[-40:]) if seconds) <= 0.8 and held[-1] >= 2.0
 
 
 def test_it_is_not_too_late_if_the_true_outline_finds_a_way_on(monkeypatch):

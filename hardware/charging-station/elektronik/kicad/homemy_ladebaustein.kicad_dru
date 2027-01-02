@@ -1,0 +1,16 @@
+(version 1)
+(rule "getrennt 0 1"
+  (condition "(A.NetName == 'AKKU' || A.NetName == 'B+' || A.NetName == 'BAT' || A.NetName == 'B_A' || A.NetName == 'B_K' || A.NetName == 'B_K1' || A.NetName == 'B_Z' || A.NetName == 'K_C' || A.NetName == 'M' || A.NetName == 'NT' || A.NetName == 'OV' || A.NetName == 'O_DA' || A.NetName == 'R' || A.NetName == 'S+' || A.NetName == 'S_Z' || A.NetName == 'V12') && (B.NetName == '3V3_P' || B.NetName == 'GND_P' || B.NetName == 'SIG')")
+  (constraint clearance (min 3mm)))
+(rule "getrennt 0 2"
+  (condition "(A.NetName == 'AKKU' || A.NetName == 'B+' || A.NetName == 'BAT' || A.NetName == 'B_A' || A.NetName == 'B_K' || A.NetName == 'B_K1' || A.NetName == 'B_Z' || A.NetName == 'K_C' || A.NetName == 'M' || A.NetName == 'NT' || A.NetName == 'OV' || A.NetName == 'O_DA' || A.NetName == 'R' || A.NetName == 'S+' || A.NetName == 'S_Z' || A.NetName == 'V12') && (B.NetName == '3V3_U' || B.NetName == 'DA' || B.NetName == 'GND_U' || B.NetName == 'HOLD' || B.NetName == 'NT2' || B.NetName == 'O_HO' || B.NetName == 'O_ST' || B.NetName == 'STOP')")
+  (constraint clearance (min 3mm)))
+(rule "getrennt 1 2"
+  (condition "(A.NetName == '3V3_P' || A.NetName == 'GND_P' || A.NetName == 'SIG') && (B.NetName == '3V3_U' || B.NetName == 'DA' || B.NetName == 'GND_U' || B.NetName == 'HOLD' || B.NetName == 'NT2' || B.NetName == 'O_HO' || B.NetName == 'O_ST' || B.NetName == 'STOP')")
+  (constraint clearance (min 3mm)))
+(rule "Akku ohne Sicherung"
+  (condition "(A.NetName == 'AKKU' || A.NetName == 'BAT' || A.NetName == 'B_K') && B.NetName != 'AKKU' && B.NetName != 'BAT' && B.NetName != 'B_K'")
+  (constraint clearance (min 2mm)))
+(rule "Beine von D1"
+  (condition "A.NetName == 'B_K' && B.NetName == 'B_A' && A.enclosedByArea('Beine') && B.enclosedByArea('Beine')")
+  (constraint clearance (min 0.3mm)))

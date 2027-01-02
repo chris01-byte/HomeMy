@@ -1,0 +1,43 @@
+== Erkennung ==
+Fenster am Messpunkt: 2.167 V (2.111 bis 2.224), 2.975 V (2.910 bis 3.040)
+  Grad   stark [V]              schwach [V]            Hardware gibt frei
+   -15   3.090 (3.019 bis 3.162)  1.904 (1.845 bis 1.965)    0.0 %
+    -5   2.967 (2.894 bis 3.040)  1.689 (1.643 bis 1.735)   76.5 %
+     0   2.893 (2.821 bis 2.967)  1.609 (1.569 bis 1.650)  100.0 %
+    25   2.491 (2.425 bis 2.556)  1.395 (1.371 bis 1.420)  100.0 %
+    45   2.242 (2.185 bis 2.299)  1.336 (1.316 bis 1.357)  100.0 %
+    50   2.197 (2.142 bis 2.251)  1.328 (1.309 bis 1.348)   98.1 %
+    60   2.124 (2.072 bis 2.175)  1.316 (1.297 bis 1.335)    0.0 %
+Fremder Widerstand an der oberen Fenstergrenze: 40 kOhm, schwach höchstens 1.172 V; der Roboter mindestens 1.309 V. Schwelle im Programm 1,20 V
+HomeMY schließt die Erkennung kurz (0,2 V am Optokoppler): 1.26 V, also unter dem Fenster
+Akku-Plus berührt die Erkennung: 0.62 W im Schutzwiderstand
+
+== Zweite Abschaltung am Akku (TPS3701) ==
+aus bei 42.59 V (42.20 bis 42.99), wieder ein 0.75 V tiefer; Dauerstrom aus dem Akku 42 uA
+
+== Relais Finder 40.52.9.024 ==
+20 Grad: zieht sicher ab 17.5 V an, an der Spule liegen mindestens 22.4 V; Strom 26 mA
+50 Grad: zieht sicher ab 19.5 V an, an der Spule liegen mindestens 22.4 V; Strom 23 mA
+Ladebaustein, Basisstrom Q1: 0.51 mA für 27 mA, also nur 53-fach verstärkt (BC546B: mindestens 200-fach)
+Station, Basisstrom Q6: 1.05 mA für 27 mA (26-fach), Q5: 1.25 mA für 31 mA (25-fach); LM393 zieht 2.4 mA (erlaubt 6 mA)
+
+== Weiche: der Fernschalter des 24/48 an J9 ==
+J9 mit 33 V: 5.7 bis 7.4 mA durch die Leuchtdiode (an ab höchstens 3,0 mA, empfohlen 5 bis 10 mA), Widerstand höchstens 0.10 W
+J9 mit 38 V: 8.5 bis 10.2 mA durch die Leuchtdiode (an ab höchstens 3,0 mA, empfohlen 5 bis 10 mA), Widerstand höchstens 0.19 W
+J9 mit 42 V: 10.7 bis 12.4 mA durch die Leuchtdiode (an ab höchstens 3,0 mA, empfohlen 5 bis 10 mA), Widerstand höchstens 0.28 W
+sicher aus unter 19.8 V. Ist J9 abgeschaltet, heben die Dioden ihn nur auf 6.6 V (Sperrstrom typisch 45 uA bei 100 Grad, Teiler der PMU 147 kOhm)
+
+== Verluste und Erwärmung ==
+Station, Schalter Netz, 5,1 A, IRF4905            0.78 W, mit 20 K/W   16 K wärmer
+Station, Schalter Akku, 2 A, IRF5210              0.36 W, mit 62 K/W   22 K wärmer
+Station, Schalter Akku, 5 A, IRF5210              2.25 W, mit 20 K/W   45 K wärmer
+Ladebaustein, Diode, 2 A                          1.14 W, mit 23 K/W   26 K wärmer
+Ladebaustein, Diode, 5 A                          2.98 W, mit 23 K/W   68 K wärmer
+Weiche, 12-V-Wandler unterwegs, 2 A (60 W)        1.14 W, mit 13 K/W   15 K wärmer
+Weiche, 12-V-Wandler unterwegs, 5,2 A (voll)      3.10 W, mit 13 K/W   40 K wärmer
+Weiche, 5-V-Wandler, 0,3 A                        0.17 W, mit 62 K/W   10 K wärmer
+
+== Kommt der Akku auf 95 %? ==
+Ladegerät 41.8 V: bei 95 % (41,1 V Ruhespannung) fließen noch 0.7 A, am Akku stehen 41.21 V
+Ladegerät 42.0 V: bei 95 % (41,1 V Ruhespannung) fließen noch 1.0 A, am Akku stehen 41.33 V
+Ladegerät 42.2 V: bei 95 % (41,1 V Ruhespannung) fließen noch 1.5 A, am Akku stehen 41.40 V

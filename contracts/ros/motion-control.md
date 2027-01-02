@@ -61,6 +61,7 @@ The base is moved with speed commands, as on Amadeus. Without a signal its motor
 | PARK_ARMS | motion controller, also without a lifecycle state: the manager may be the program that has failed | stop base and lift within 1 s, then lay down the arms with limited force and speed, 15 s at most; if something is in the way, move back instead of standing still; if it cannot plan, `arm/freigeben` with false lowers them in about 10 s | ARMS_PARKED: cleared when the request arrives, for at least 0.5 s, then set from the measured positions of all twelve joints; MOTION_IDLE from the measured standstill of all sixteen drives. The PMU locks motion when both are set. Gaps of a joint's answer below 0.3 s do not change the flags. |
 | REDUCE_LOAD | motion controller | 0.5 s | current down to the smallest limit above; with a hot resistor bank flatter braking ramps |
 | CHARGING | motion controller | base stands within 1 s | MOTION_IDLE |
+| STATION_SUPPLY | – | no request: the charging station supplies the robot. MOTION_ENABLE is refused until 5 s after it has switched off; end it with `/dock_leave` ([`charging-station.md`](../hardware/charging-station.md)) | – |
 | DRIVES_OFF | motion controller | 1 s | DRIVES_OFF: all sixteen disabled and read back, or motion bus below 12 V |
 | GO_TO_DOCK | mission layer | no new tasks, finish the running one | – |
 | SHUTDOWN_PENDING | lifecycle manager | `lifecycle-manager.md` | – |

@@ -1,5 +1,5 @@
 # PMU-Einstellungen (Parameter). Teil des Vertrags contracts/hardware/pmu-can-interface.md.
-# Status: proposed (Entwurf zur Durchsicht durch den Projektinhaber), Stand 2026-12-23, für Platine Rev A4.
+# Status: proposed (Entwurf zur Durchsicht durch den Projektinhaber), Stand 2027-01-01, für Platine Rev A5.
 #
 # Einzige Quelle für Kennung, Einheit, Startwert und Grenzen jedes Parameters. Die Firmware übernimmt die
 # Tabelle unverändert (erzeugter Programmteil), der Service-Dienst auf Linux liest dieselbe Datei.
@@ -36,6 +36,10 @@ regeln:
   - hall_zero_mv < hall_valid_max_mv
   - soc_dock_permille < soc_full_permille
   - uv_warn_mv < soc_full_mv
+  - uv_shutdown_mv < soc_20_mv
+  - soc_20_mv < soc_50_mv
+  - soc_50_mv < soc_80_mv
+  - soc_80_mv < soc_full_mv
   - arms_park_max_ms < shutdown_timeout_s * 1000
 
 parameter:
@@ -69,6 +73,12 @@ parameter:
   - {id: 0x0111, name: ov_stop_mv, bezeichnung: "Überspannung: Antriebe stoppen", einheit: mV, klasse: schutz, start: 45000, min: 43500, max: 45500, quelle: "FW-44, CHOP-004", hw: [45700, 200, unter, "Motion-Stopp des Chopper-Komparators, untere Toleranz"]}
   - {id: 0x0112, name: ov_stop_delay_ms, bezeichnung: "Überspannung: Verzögerung", einheit: ms, klasse: schutz, start: 10, min: 0, max: 100, quelle: FW-44}
   - {id: 0x0113, name: ov_no_chopper_stop_mv, bezeichnung: "Ohne Chopper-Bereitmeldung sofort sperren über", einheit: mV, klasse: schutz, start: 43500, min: 42500, max: 45500, quelle: "FW-74, E13"}
+
+  # --- Ladezustand aus der Ruhespannung, nur nach dem Einschalten (FW-96); 0 % ist uv_shutdown_mv, oben gilt soc_full_mv
+  # Startwerte aus einer typischen Zellkurve, am echten Akku bestimmen (pmu-battery.md)
+  - {id: 0x0114, name: soc_20_mv, bezeichnung: "Ruhespannung bei 20 % Ladezustand", einheit: mV, klasse: kalibrierung, start: 35300, min: 33500, max: 38000, quelle: FW-96}
+  - {id: 0x0115, name: soc_50_mv, bezeichnung: "Ruhespannung bei 50 % Ladezustand", einheit: mV, klasse: kalibrierung, start: 36900, min: 34500, max: 39500, quelle: FW-96}
+  - {id: 0x0116, name: soc_80_mv, bezeichnung: "Ruhespannung bei 80 % Ladezustand", einheit: mV, klasse: kalibrierung, start: 39300, min: 36000, max: 41000, quelle: FW-96}
 
   # --- Strom (FW-50 bis FW-52)
   - {id: 0x0201, name: i_warn_ma, bezeichnung: "Akkustrom: Warnung über", einheit: mA, klasse: schutz, start: 45000, min: 5000, max: 56000, quelle: "FW-50, SW-001", hw: [57000, 1000, unter, "Überstrom Motion-Gate, untere Toleranz"]}
@@ -118,15 +128,15 @@ parameter:
   - {id: 0x0412, name: idle_lock_min, bezeichnung: "Antriebe nach Stillstand geordnet sperren nach (0 = nie)", einheit: min, klasse: betrieb, start: 5, min: 0, max: 120, quelle: "FW-69"}
   - {id: 0x0413, name: arms_hold_max_min, bezeichnung: "Arme halten ohne Rechner, wenn sie frei stehen, höchstens (0 = aus)", einheit: min, klasse: schutz, start: 0, min: 0, max: 60, quelle: "FW-22, Entscheidung 2026-12-27; dauerhaft 10 erst nach Versuch 17.3, der Haltetest am Tisch allein reicht nicht"}
 
-  # --- Laden (FW-90 bis FW-94, Sensor Pololu 5240 mit 47 kOhm in der Signalleitung, pmu-battery.md)
-  # Werte am ESP32-Pin: 1,65 V und 132 mV/A, geteilt durch 47 kOhm und R403 (100 kOhm)
+  # --- Laden (FW-90 bis FW-95, Sensor TMCS1108A2U an J24 ohne Widerstand in der Signalleitung, pmu-battery.md)
+  # Datenblatt SBOSA36A: Nullpunkt 0,1 x Versorgung = 330 mV +-10 mV, 100 mV/A +-1,8 %. Grenzen mit Wandler des ESP32 und Versorgung.
   - {id: 0x0501, name: charge_threshold_ma, bezeichnung: "Ladeerkennung: Strom über", einheit: mA, klasse: betrieb, start: 300, min: 100, max: 5000, quelle: "FW-90, E10"}
   - {id: 0x0502, name: charge_detect_ms, bezeichnung: "Ladeerkennung: Erkennungszeit", einheit: ms, klasse: betrieb, start: 500, min: 100, max: 10000, quelle: "FW-90, E10"}
   - {id: 0x0503, name: charge_release_ms, bezeichnung: "Ladeerkennung: Freigabezeit", einheit: ms, klasse: betrieb, start: 5000, min: 1000, max: 60000, quelle: "FW-92, E10"}
-  - {id: 0x0504, name: hall_valid_min_mv, bezeichnung: "Hall-Sensor: gültig ab", einheit: mV, klasse: schutz, start: 300, min: 100, max: 900, quelle: "FW-93, E10"}
-  - {id: 0x0505, name: hall_valid_max_mv, bezeichnung: "Hall-Sensor: gültig bis", einheit: mV, klasse: schutz, start: 1600, min: 1300, max: 1650, quelle: "FW-93, E10; Messbereich 6 dB"}
-  - {id: 0x0506, name: hall_zero_mv, bezeichnung: "Hall-Sensor: Nullpunkt", einheit: mV, klasse: kalibrierung, start: 1122, min: 1060, max: 1180, quelle: "FW-93, A4"}
-  - {id: 0x0507, name: hall_sensitivity_uv_per_a, bezeichnung: "Hall-Sensor: Empfindlichkeit", einheit: µV/A, klasse: kalibrierung, start: 89800, min: 84000, max: 95000, quelle: "E10, Pololu 5240, A4"}
+  - {id: 0x0504, name: hall_valid_min_mv, bezeichnung: "Hall-Sensor: gültig ab", einheit: mV, klasse: schutz, start: 150, min: 50, max: 250, quelle: "FW-93, E10; offenes Kabel liest 0 V"}
+  - {id: 0x0505, name: hall_valid_max_mv, bezeichnung: "Hall-Sensor: gültig bis", einheit: mV, klasse: schutz, start: 1100, min: 900, max: 1650, quelle: "FW-93, E10; 1100 mV sind 7,7 A, das Ladegerät liefert 2 A"}
+  - {id: 0x0506, name: hall_zero_mv, bezeichnung: "Hall-Sensor: Nullpunkt", einheit: mV, klasse: kalibrierung, start: 330, min: 290, max: 370, quelle: "FW-93, TMCS1108A2U"}
+  - {id: 0x0507, name: hall_sensitivity_uv_per_a, bezeichnung: "Hall-Sensor: Empfindlichkeit", einheit: µV/A, klasse: kalibrierung, start: 100000, min: 94000, max: 106000, quelle: "E10, TMCS1108A2U"}
 
   # nur bei gesperrten Antrieben änderbar, auch über „Zurück“ und „Startwerte“
   - {id: 0x0508, name: charge_sensor_present, bezeichnung: "Ladestromsensor vorhanden (0 = ohne Sensor; dann nur bei ausgeschaltetem Roboter laden)", einheit: "0/1", klasse: schutz, typ: bool, start: 1, min: 0, max: 1, quelle: "FW-93, E10"}

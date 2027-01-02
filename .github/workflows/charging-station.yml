@@ -1,0 +1,31 @@
+name: Charging station
+
+on:
+  push:
+    paths: ['hardware/charging-station/**', 'src/homemy_docking/homemy_docking/module_link.py', '.github/workflows/charging-station.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: hardware/charging-station
+    steps:
+      - uses: actions/checkout@v4
+      - name: Netlist, and the parts list that comes of it
+        run: |
+          python3 elektronik/schaltung.py
+          git diff --exit-code elektronik/stueckliste.csv
+      - name: Programs of the station and of the charge module, with Python and with MicroPython
+        run: |
+          python3 -m unittest discover -s firmware/test
+          sudo apt-get update && sudo apt-get install -y micropython
+          micropython firmware/test/pruefe_micropython.py

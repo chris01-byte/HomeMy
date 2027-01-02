@@ -30,7 +30,8 @@ LED_STATE_DE = LIFECYCLE_DE + ["Akku leer, zuerst laden", "Achtung, gleich beweg
 PMU_STATE_DE = ["startet", "wartet auf Linux", "läuft", "fährt herunter", "Fehler", "Update", "aus"]
 PMU_STATE = ["STARTING", "WAIT_LINUX", "RUN", "SHUTTING_DOWN", "FAULT", "UPDATING", "OFF"]
 MOTION_STATE = ["LOCKED", "CHECKING", "ARMING", "ENABLED", "STOPPING_PLANNED", "HOLDING", "ARMS_ONLY"]
-REQUEST_CODES = ["PARK_ARMS", "DRIVES_OFF", "GO_TO_DOCK", "SHUTDOWN_PENDING", "REDUCE_LOAD", "CHARGING"]
+REQUEST_CODES = ["PARK_ARMS", "DRIVES_OFF", "GO_TO_DOCK", "SHUTDOWN_PENDING", "REDUCE_LOAD", "CHARGING",
+                 "STATION_SUPPLY"]
 MOTION_STATE_DE = ["gesperrt", "warnt und prüft", "gibt frei", "freigegeben", "stoppt geordnet", "hält die Arme ohne Rechner",
                    "nur Arme, Räder und Lift aus"]
 # HOLD_STATUS (contracts/hardware/pmu-arms-hold.md)
@@ -39,12 +40,12 @@ HOLD_STATE = ["none", "covered", "holding"]
 DRIVE_POWER = ["", "off", "on"]            # wheels and lift, as measured; empty: not known
 HB_FLAGS = {"MOTION_IDLE": 1, "ARMS_PARKED": 2, "DRIVES_OFF": 4, "SERVICE_SESSION": 8, "ARMS_FREE": 16}
 REQUESTS_DE = ["Arme ablegen", "Antriebe abschalten", "zur Ladestation", "Herunterfahren angefordert",
-               "Last verringern", "Laden"]
+               "Last verringern", "Laden", "Ladestation versorgt den Roboter"]
 INHIBIT_DE = ["kein Lebenszeichen von Linux", "Linux nicht bereit", "Fehler wartet auf Quittung",
               "Laden oder Ladestromsensor ohne Signal",
               "Chopper nicht bereit", "Not-Halt-Schleife offen", "Unterspannung", "Überspannung", "Temperatur",
               "Motion-Schalter defekt", "Wartezeit nach Start oder Stopp", "Einstellungssatz ungültig", "Update läuft",
-              "Herunterfahren", "Fehler aktiv"]
+              "Herunterfahren", "Fehler aktiv", "Ladestation versorgt den Roboter"]
 SEVERITY_DE = ["Info", "Warnung", "Stopp", "Fehler", "Abschalten"]
 INPUTS = ["MAIN_FAULT_ESP_N", "MOTION_FLT_ESP_N", "MOTION_TEMP_FLT_ESP_N", "CHOP_FAULT_ESP_N", "CHOP_ACTIVE_N",
           "INA_ALERT_N", "MOTION_ARMED_SENSE", "MOTION_PERMIT_SENSE", "CHOP_READY_GPIO_N", "PC_EFUSE_FAULT_GPIO_N",

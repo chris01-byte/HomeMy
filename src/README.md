@@ -18,6 +18,7 @@ HomeMy-owned ROS 2 packages for ROS 2 Jazzy. Package names and boundaries follow
 | `homemy_drivebase` | driver of the two ESS23-RS drive motors over RS485; non-moving by default | ported from Amadeus `base_hardware` at `05439c7` |
 | `homemy_state_estimation` | HWT601 IMU: read-only reader and yaw-rate aid for the odometry; fusing it into the odometry is opt-in | reader ported from Amadeus `robot_state_estimation` at `08a4b9a`; yaw-rate aid new |
 | `homemy_boot_manager` | lifecycle manager (`boot_manager`, needs the PMU or the simulated one); without a PMU a bridge that reports a fixed lifecycle state and a fixed emergency-stop signal (`lifecycle_bridge`) | new |
+| `homemy_docking` | docking at the charging station by its notch in the scan, leaving it, and the end of charging; harmless without a charge module; never run on a robot | new |
 | `homemy_pmu_service` | Linux service of the PMU: CAN, service page in the browser, command line; plain Python without ROS | new |
 | `homemy_pmu_bridge` | the PMU service on ROS 2: state, faults, emergency-stop loop, services | new |
 | `homemy_pmu_dummy` | stands in for the PMU on a robot that has none yet: its own firmware as a program on the robot computer, with a model of the board. Switches and measures nothing (`docs/runbooks/pmu-dummy.md`) | new |

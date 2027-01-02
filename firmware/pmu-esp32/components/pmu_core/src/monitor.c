@@ -12,7 +12,7 @@ void pmu_monitor_init(pmu_monitor_t *m, uint32_t now_ms)
     memset(m, 0, sizeof *m);
     pmu_delay_t *all[] = {&m->f_uv[0], &m->f_uv[1], &m->f_uv[2], &m->f_dip, &m->f_ov_warn, &m->f_ov_stop, &m->f_i_warn,
                           &m->f_i_stop, &m->f_t[0], &m->f_t[1], &m->f_t[2], &m->f_t_sensor, &m->f_chop_temp, &m->f_chop_stop, &m->f_chop_sensor, &m->f_main_hot,
-                          &m->loss_batt, &m->loss_sys, &m->loss_motion, &m->f_sys_batt};
+                          &m->loss_batt, &m->loss_sys, &m->loss_motion, &m->f_sys_batt, &m->f_fed_back};
     for (size_t i = 0; i < sizeof all / sizeof all[0]; i++) pmu_delay_init(all[i], now_ms);
     m->last_ms = now_ms;
 }
@@ -27,6 +27,12 @@ bool pmu_main_open(const pmu_meas_t *x)
 {
     return VALID(x->sys_mv) && VALID(x->batt_ma) && x->sys_mv < PMU_MAIN_OPEN_MV && x->batt_ma < PMU_MAIN_OPEN_MA &&
            x->batt_ma > -PMU_MAIN_OPEN_MA;
+}
+
+bool pmu_bus_fed_back(const pmu_meas_t *x)
+{
+    return VALID(x->sys_mv) && VALID(x->batt_mv) && x->batt_mv > PMU_BUS_ABOVE_MIN_MV &&
+           x->sys_mv - x->batt_mv > PMU_BUS_ABOVE_BATT_MV;
 }
 
 static int32_t max3(int32_t a, int32_t b, int32_t c)
@@ -55,6 +61,11 @@ void pmu_monitor_update(pmu_monitor_t *m, const pmu_params_t *p, const pmu_meas_
     m->meas_invalid = cause != 0;
     pmu_ev_set(e, PMU_EV_MEAS_INVALID, m->meas_invalid, cause, now);
     pmu_ev_set(e, PMU_EV_MEAS_DISTURBED, x->ina_error_permille >= PMU_INA_DISTURBED_PERMILLE, x->ina_error_permille, now);
+
+    /* FW-97: the charging station supplies the converters behind a diode. A shorted one lets its voltage back into the bus,
+     * and only the main switch still keeps it off the battery. Braking drives lift the bus as well, hence motion locked. */
+    bool fb = check(&m->f_fed_back, both, m->motion_locked && pmu_bus_fed_back(x), now, PMU_BUS_ABOVE_MS, PMU_BUS_ABOVE_MS);
+    pmu_ev_set(e, PMU_EV_CONVERTER_DIODE, fb, both ? x->sys_mv - x->batt_mv : 0, now);
 
     /* Undervoltage stages on the voltage without load drop (FW-40, FW-43). */
     static const int thr[3] = {PMU_P_UV_WARN_MV, PMU_P_UV_DOCK_MV, PMU_P_UV_SHUTDOWN_MV};

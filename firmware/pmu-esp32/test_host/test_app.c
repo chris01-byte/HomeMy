@@ -53,6 +53,8 @@ typedef struct {
     double sys_v, sys_fall;                   /* system bus; fall per ms with the main switch open */
     bool main_open, main_stuck;               /* main switch; it opens without the self-hold unless it is stuck */
     bool main_trip, no_load;                  /* it opens by itself; nothing draws current behind it */
+    bool at_station;                          /* the charging station supplies the computer: the battery only the PMU */
+    double fed_back_v;                        /* ... and lifts the system bus through a shorted diode at J9 or J10 */
     uint32_t start_window_ms;                 /* the hardware keeps it closed for the rest of this time */
     double ramp_v_ms, short_a, bank_a;        /* switch-on ramp; current into a short on the motion bus; bank stuck on */
     double gate_v, drive_gate_v;              /* both gates ramp up from zero; the buses follow them, but never downwards */
@@ -87,6 +89,7 @@ static void board_step(board_t *b, const pmu_pins_t *o, uint32_t dt)
     b->main_open = b->main_trip || (!b->main_stuck && !o->main_hold && !b->start_window_ms);
     if (b->main_open) b->sys_v -= fmin(b->sys_v, b->sys_fall * dt);
     else b->sys_v = b->batt_v - b->main_drop_v;
+    b->sys_v = fmax(b->sys_v, b->fed_back_v);                              /* the main switch lets nothing into the battery */
     b->wdi_ms = o->wdi_enable ? 0 : b->wdi_ms + dt;
     bool wdo_low = !b->wdo_dead && b->wdi_ms >= 1600 && (b->wdi_ms - 1600) % 1800 < 200;
     bool clear_ok = (b->permit || b->clear_dead) && b->fault_line_ok && o->main_hold && !wdo_low;
@@ -123,13 +126,13 @@ static pmu_raw_t board_raw(const board_t *b)
 {
     bool ready = (b->chopper_works && b->bus_up_ms >= 50) || b->ready_stuck;
     double motion_a = b->motion_a + (b->gate ? b->short_a + b->bank_a : 0.0);
-    pmu_raw_t r = {.ina_mv = (int32_t)lround(b->batt_v * 1000), .ina_ma = b->main_open || b->no_load ? 2 : b->reverse_a > 0 ? -(int32_t)lround(b->reverse_a * 1000)
+    pmu_raw_t r = {.ina_mv = (int32_t)lround(b->batt_v * 1000), .ina_ma = b->main_open || b->no_load ? 2 : b->at_station && !b->gate ? 15 : b->reverse_a > 0 ? -(int32_t)lround(b->reverse_a * 1000)
                              : 3000 + (int32_t)lround((motion_a + b->other_a) * 1000),
                    .ina_dc = 400, .adc_sys_mv = bus_adc(b->sys_v), .adc_motion_mv = bus_adc(b->bus_v),
                    .adc_drive_mv = b->drive_adc_dead ? 0 : b->drive_adc_high ? bus_adc(41) : bus_adc(b->drive_v),
                    .adc_imon_mv = (int32_t)lround(17 + fmax(0, motion_a - b->imon_lost_a) * 9.995),
                    .fast_trip = b->tripped ? PMU_FW_RAMP_CURRENT : PMU_FW_NONE, .fast_trip_mv = (int32_t)lround(17 + b->trip_a * 9.995),
-                   .adc_hall_mv = b->hall_off ? 0 : (int32_t)lround((1.65 + b->hall_zero_v + 0.132 * b->charge_a) * 1000 * 100 / 147),
+                   .adc_hall_mv = b->hall_off ? 0 : (int32_t)lround((0.33 + b->hall_zero_v + 0.1 * b->charge_a) * 1000),   /* TMCS1108A2U */
                    .adc_th20_mv = b->th20_open ? PMU_ADC_OVERRANGE : ntc_adc(b->th20_c, 3380), .adc_th21_mv = ntc_adc(b->th21_c, 3380),
                    .adc_j15_mv = b->j15_open ? PMU_ADC_OVERRANGE : ntc_adc(b->j15_c, 3977),
                    .inputs = PMU_IN_IDLE};
@@ -1408,7 +1411,7 @@ static void test_random_runs(uint32_t runs)
 {
     static const uint8_t STATES[] = {PMU_LC_READY, PMU_LC_READY, PMU_LC_OPERATING, PMU_LC_READY_LIMITED, PMU_LC_SHUTTING_DOWN,
                                      PMU_LC_FAULT, PMU_LC_BOOTING, PMU_LC_SELF_TEST};
-    int seen[PMU_MS_ARMS_ONLY + 1] = {0}, held_well = 0, stuck_seen = 0;
+    int seen[PMU_MS_ARMS_ONLY + 1] = {0}, held_well = 0, stuck_seen = 0, docked_long = 0;
     for (uint32_t run = 0; run < runs; run++) {
         dice_state = 7919u * (run + 1);
         fresh();
@@ -1417,8 +1420,9 @@ static void test_random_runs(uint32_t runs)
         CHECK(pmu_param_write(&W.app.params, 0x0411, warn_ms, true, 0) == PMU_PS_OK);
         W.lx.park_ms = dice(2) ? 1500 : 0;
         bool was_up = true, excused = false, asked = false, request = false, *fault = NULL;
-        uint32_t asked_ms = 0, live_ms = 0, sag_ms = 0;
+        uint32_t asked_ms = 0, live_ms = 0, sag_ms = 0, docked_ms = 0;
         for (int i = 0; i < 6000; i++) {
+            if (run % 3 == 2 && !dice(400)) W.board.at_station = W.board.no_load = dice(3) == 0;       /* docked, or away again */
             if (!dice(40)) {
                 bool *const FAULTS[] = {&W.board.drive_stuck, &W.board.drive_short, &W.board.drive_dead, &W.board.drive_adc_high};
                 switch (dice(16)) {
@@ -1463,6 +1467,11 @@ static void test_random_runs(uint32_t runs)
                 CHECK(asked && W.t - asked_ms >= (uint32_t)warn_ms);
                 asked = false;
             }
+            /* At the charging station nothing is enabled, and what was enabled goes off: 3 s to see it, 20 s for the arms. */
+            if (!W.board.at_station || !up) docked_ms = W.t;
+            CHECK(W.t - docked_ms <= 23200 || !W.pins.motion_request);
+            CHECK(W.t - docked_ms <= 3100 || !W.pins.drive_request || request);
+            docked_long += W.t - docked_ms > 3100;
             request = W.pins.drive_request;
             if (ms == PMU_MS_LOCKED || ms == PMU_MS_HOLDING || ms == PMU_MS_STOPPING_PLANNED) asked = false;
             /* Off means off: an open switch, or nothing at all has power. */
@@ -1477,7 +1486,8 @@ static void test_random_runs(uint32_t runs)
         printf(" %d", seen[k]);
         CHECK(seen[k] > 5 * (int)runs);
     }
-    printf("; holding %d, switch stuck %d\n", held_well, stuck_seen);
+    printf("; holding %d, switch stuck %d, at the station %d\n", held_well, stuck_seen, docked_long);
+    CHECK(docked_long > 20 * (int)runs);
     CHECK(held_well > 5 * (int)runs && stuck_seen > (int)runs / 10);
 }
 
@@ -2020,6 +2030,155 @@ static void test_charging_in_app(void)
     CHECK(command(PMU_CMD_MOTION_ENABLE, 0, 0)[2] == PMU_CR_ACCEPTED);
 }
 
+static bool at_station(void) { return inhibit() & 1u << PMU_INH_STATION; }
+
+static void test_station_in_app(void)
+{
+    /* FW-95: docked with a full battery. The station only supplies the computer, no charge current tells of it: the
+     * drives go off as planned and stay off, because the contacts are live. */
+    enabled();
+    W.lx.park_ms = 1500;
+    W.board.at_station = W.board.no_load = true;               /* no_load: the drives stand still, the gate is still open */
+    run_ms(2900);
+    CHECK(status()[2] == PMU_MS_ENABLED && !(status()[3] & PMU_RQ_STATION_SUPPLY));
+    run_ms(200);
+    CHECK(status()[2] == PMU_MS_STOPPING_PLANNED && at_station() && !(inhibit() & 1u << PMU_INH_CHARGING));
+    CHECK((status()[3] & PMU_RQ_STATION_SUPPLY) && !(status()[3] & PMU_RQ_CHARGING) && saw(&W.bus, PMU_EV_STATION_SUPPLY));
+    run_ms(2000);
+    W.board.no_load = false;
+    CHECK(status()[2] == PMU_MS_LOCKED && !W.pins.motion_request);
+    run_ms(10000);                                             /* the switch test after the stop, the recording */
+    CHECK(inhibit() == 1u << PMU_INH_STATION);
+    const uint8_t *r = command(PMU_CMD_MOTION_ENABLE, 0, 0);
+    CHECK(r[2] == PMU_CR_REJECTED && r[3] == PMU_INH_STATION + 1);
+
+    /* Charging starts and ends there; the computer restarts: locked all the time. */
+    for (int k = 0; k < 3; k++) {
+        W.board.charge_a = k == 1 ? 2.0 : 0.0;
+        W.lx.alive = k != 2;
+        run_ms(30000);
+        CHECK(at_station() && !W.pins.motion_request && !!(inhibit() & 1u << PMU_INH_CHARGING) == (k == 1));
+    }
+    W.lx.alive = true;
+    run_ms(500);
+    CHECK(command(PMU_CMD_MOTION_ENABLE, 0, 0)[2] == PMU_CR_REJECTED);
+
+    /* It switches off on request of the robot: the battery takes over, after 5 s the drives may be enabled. */
+    W.board.at_station = false;
+    run_ms(4900);
+    CHECK(at_station());
+    run_ms(200);
+    CHECK(inhibit() == 0 && !(status()[3] & PMU_RQ_STATION_SUPPLY) && status()[2] == PMU_MS_LOCKED);
+    CHECK(enable_reaches_enabled());
+
+    /* No idle power-off at the station: the computer stays on. Away from it the time starts anew. */
+    fresh();
+    CHECK(pmu_param_write(&W.app.params, 0x040B, 1, true, 0) == PMU_PS_OK);
+    W.board.at_station = true;
+    run_ms(5 * 60000);
+    CHECK(W.pins.main_hold && !saw(&W.bus, PMU_EV_IDLE_POWEROFF));
+    W.board.at_station = false;
+    run_ms(5000 + 59000);
+    CHECK(!saw(&W.bus, PMU_EV_IDLE_POWEROFF));
+    run_ms(2000);
+    CHECK(saw(&W.bus, PMU_EV_IDLE_POWEROFF));
+
+    /* On the bench, set up without the charge sensor, a computer with its own supply does not lock anything. */
+    fresh();
+    CHECK(pmu_param_write(&W.app.params, 0x0508, 0, true, 0) == PMU_PS_OK);
+    W.board.at_station = true;
+    run_ms(20000);
+    CHECK(inhibit() == 0 && enable_reaches_enabled());
+}
+
+static void test_converter_diode(void)
+{
+    /* FW-97: the diode at J9 is shorted. At the station 42.4 V come back into the system bus; the main switch blocks. */
+    fresh();
+    W.board.at_station = true;
+    W.board.batt_v = 38.0;
+    W.board.fed_back_v = 42.4;
+    run_ms(4900);
+    CHECK(!saw(&W.bus, PMU_EV_CONVERTER_DIODE));
+    run_ms(200);
+    CHECK(abs(event_value(PMU_EV_CONVERTER_DIODE) - 4400) < 60 && (inhibit() & 1u << PMU_INH_FAULT_ACTIVE));
+    /* Away from the station the cause is gone; the robot software may acknowledge and go on. */
+    W.board.at_station = false;
+    W.board.fed_back_v = 0;
+    run_ms(12000);                                             /* the recording of the event is written first */
+    CHECK(inhibit() == (1u << PMU_INH_FAULT_ACK | 1u << PMU_INH_FAULT_ACTIVE));
+    CHECK(command(PMU_CMD_FAULT_ACKNOWLEDGE, 0, 0)[2] == PMU_CR_DONE);
+    run_ms(100);
+    CHECK(inhibit() == 0 && enable_reaches_enabled());
+
+    /* Switched off at the station with this fault: the bus stays up, but that is not the main switch, and no defect is
+     * stored. Only when the station is gone does the switch get judged; then the PMU goes off as usual. */
+    fresh();
+    W.board.at_station = true;
+    W.board.batt_v = 38.0;
+    W.board.fed_back_v = 42.4;
+    run_ms(6000);
+    power_off();
+    run_ms(60000);
+    CHECK(!saw(&W.bus, PMU_EV_MAIN_SWITCH_STUCK) && !W.pins.restart_off && W.defects == 0 && W.pins.led_state == PMU_LC_FAULT);
+    W.board.fed_back_v = 0;
+    run_ms(2300);
+    CHECK(!saw(&W.bus, PMU_EV_MAIN_SWITCH_STUCK) && W.pins.restart_off && W.defects == 0);
+    /* A main switch that really sticks is still found there: then the battery holds the bus. */
+    fresh();
+    W.board.at_station = W.board.main_stuck = true;
+    power_off();
+    run_ms(2300);
+    CHECK(saw(&W.bus, PMU_EV_MAIN_SWITCH_STUCK) && W.defects == PMU_DEFECT_MAIN_SWITCH);
+
+    /* A healthy station: nothing, also with the largest error of the uncalibrated bus reading. Braking drives lift the
+     * bus as well, but only with motion enabled. A bench supply without a battery is no station. */
+    fresh();
+    W.board.at_station = true;
+    W.board.fed_back_v = 40.9;
+    run_ms(20000);
+    CHECK(!saw(&W.bus, PMU_EV_CONVERTER_DIODE));
+    enabled();
+    W.board.fed_back_v = 43.0;
+    run_ms(20000);
+    CHECK(!saw(&W.bus, PMU_EV_CONVERTER_DIODE) && status()[2] == PMU_MS_ENABLED);
+}
+
+/* Counted down to this state of charge, charged while off, switched on with this voltage without load drop. */
+static int32_t charged_while_off(int32_t counted, double rest_v, double charge_a, bool cold)
+{
+    world_init();
+    CHECK(pmu_param_write(&W.app.params, 0x010B, 17500, true, 0) == PMU_PS_OK && pmu_params_save(&W.app.params) == PMU_PS_OK);
+    W.board.batt_v = 41.2;
+    run_ms(10500);
+    CHECK(W.app.bat.ref);
+    W.app.bat.rel_mams = (int64_t)17500 * (counted - 950) / 1000 * 3600000;
+    pmu_bat_save(&W.app.bat, true);
+    W.cold = cold;
+    W.lx.alive = false;
+    W.board.charge_a = charge_a;
+    W.board.batt_v = W.board.sys_v = rest_v + charge_a * 0.08 - 3.0 * 0.08;
+    W.bus.n_events = 0;
+    app_start(0x000100, cold ? 1 : 3, 0, W.t);
+    run_ms(1000);
+    return pmu_bat_soc(&W.app.bat);
+}
+
+static void test_charged_while_off(void)
+{
+    /* FW-96: 80 % in the battery, 19 % counted. Without the check it would go straight back to the station. */
+    int32_t s = charged_while_off(190, 39.3, 0, true);
+    CHECK(s >= 696 && s <= 704 && event_value(PMU_EV_SOC_RAISED) >= 188 && !(status()[3] & PMU_RQ_GO_TO_DOCK));
+    s = charged_while_off(190, 39.3, 2.0, true);               /* the same while it is still being charged */
+    CHECK(s >= 696 && s <= 704);
+    s = charged_while_off(190, 39.3, 0, false);                /* a restart of the PMU alone: it has counted all the time */
+    CHECK(s >= 188 && s <= 191 && !saw(&W.bus, PMU_EV_SOC_RAISED) && (status()[3] & PMU_RQ_GO_TO_DOCK));
+    s = charged_while_off(700, 39.3, 0, true);                 /* counted well: no change */
+    CHECK(s >= 698 && s <= 701 && !saw(&W.bus, PMU_EV_SOC_RAISED));
+    s = charged_while_off(800, 36.9, 0, true);                 /* counted too much: the voltage stages are the guard for that */
+    CHECK(s >= 798 && s <= 801 && !saw(&W.bus, PMU_EV_SOC_RAISED));
+}
+
 static void test_bus_calibration(void)
 {
     enabled();
@@ -2065,25 +2224,25 @@ static void test_led_test(void)
 static void test_hall_and_soc_in_app(void)
 {
     world_init();
-    W.board.hall_zero_v = 0.0206;                              /* sensor zero 20.6 mV above nominal, 14 mV at the pin */
+    W.board.hall_zero_v = -0.010;                              /* the largest error in the data sheet */
     run_ms(6000);                                              /* the average settles within a few seconds */
     const uint8_t *r = command(PMU_CMD_CALIBRATE_HALL_ZERO, 0, 0);
-    CHECK(r[2] == PMU_CR_DONE && pmu_param_get(&W.app.params, PMU_P_HALL_ZERO_MV) == 1136);
+    CHECK(r[2] == PMU_CR_DONE && pmu_param_get(&W.app.params, PMU_P_HALL_ZERO_MV) == 320);
     run_ms(100);
     CHECK(status()[6] & 0x80);                                 /* calibration is unsaved until SAVE_ALL */
 
-    W.board.hall_zero_v = 0.075;                               /* 0.57 A shown, but the charging plug is out */
+    W.board.hall_zero_v = 0.035;                               /* 0.45 A shown, but the charging plug is out */
     run_ms(8000);
     CHECK(status()[3] & PMU_RQ_CHARGING);
     CHECK(command(PMU_CMD_CALIBRATE_HALL_ZERO, 0, 0)[2] == PMU_CR_REJECTED);
     CHECK(command(PMU_CMD_CALIBRATE_HALL_ZERO, 1, 0)[2] == PMU_CR_DONE);   /* confirmed by a person */
     run_ms(5200);
-    CHECK(!(status()[3] & PMU_RQ_CHARGING) && pmu_param_get(&W.app.params, PMU_P_HALL_ZERO_MV) == 1173);
+    CHECK(!(status()[3] & PMU_RQ_CHARGING) && pmu_param_get(&W.app.params, PMU_P_HALL_ZERO_MV) == 365);
     W.board.hall_zero_v = 0.12;                                /* outside the limits of hall_zero_mv: refused */
     run_ms(8000);
     CHECK(command(PMU_CMD_CALIBRATE_HALL_ZERO, 1, 0)[2] == PMU_CR_REJECTED);
-    CHECK(pmu_param_get(&W.app.params, PMU_P_HALL_ZERO_MV) == 1173);
-    W.board.hall_zero_v = 0.075;
+    CHECK(pmu_param_get(&W.app.params, PMU_P_HALL_ZERO_MV) == 365);
+    W.board.hall_zero_v = 0.035;
     run_ms(8000);
 
     /* State of charge: unknown until the capacity is set and a full point is seen. */
@@ -2550,6 +2709,9 @@ int main(int argc, char **argv)
     test_damaged_parameter_copy();
     test_recorder_in_app();
     test_charging_in_app();
+    test_station_in_app();
+    test_converter_diode();
+    test_charged_while_off();
     test_hall_and_soc_in_app();
     test_bus_calibration();
     test_led_test();

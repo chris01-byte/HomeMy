@@ -52,7 +52,7 @@ static int32_t val(const uint8_t r[8]) { return (int32_t)(r[4] | r[5] << 8 | r[6
 /* ---- tests ---------------------------------------------------------------------------------------------- */
 static void test_table(void)
 {
-    CHECK(PMU_PARAM_COUNT == 91);
+    CHECK(PMU_PARAM_COUNT == 94);
     for (int i = 1; i < PMU_PARAM_COUNT; i++) CHECK(pmu_param_defs[i - 1].id < pmu_param_defs[i].id);
     int64_t v[PMU_PARAM_COUNT];
     for (int i = 0; i < PMU_PARAM_COUNT; i++) v[i] = pmu_param_defs[i].start;
@@ -211,7 +211,7 @@ static void test_revert_restore(void)
     /* Start values that do not fit the calibration kept: refused, nothing changes. */
     CHECK(pmu_param_write(&p, 0x010C, 42000, true, 0) == PMU_PS_OK);        /* soc_full_mv (calibration) */
     CHECK(pmu_param_write(&p, 0x0103, 31400, true, 0) == PMU_PS_RULE_VIOLATION);
-    p.active[PMU_P_HALL_ZERO_MV] = 100;                                     /* below hall_valid_min_mv start 300 */
+    p.active[PMU_P_HALL_ZERO_MV] = 100;                                     /* below hall_valid_min_mv start 150 */
     p.active[PMU_P_HALL_VALID_MIN_MV] = 90;
     CHECK(pmu_params_restore_start(&p, &n) == PMU_PS_RULE_VIOLATION && n == 0 && p.active[PMU_P_HALL_VALID_MIN_MV] == 90);
 }

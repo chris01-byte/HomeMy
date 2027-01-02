@@ -1,0 +1,16 @@
+# Docking at the charging station (contracts/hardware/charging-station.md). All values are planned or calculated, none is measured.
+docking:
+  ros__parameters:
+    # The charge module at the battery, a small controller on USB. "": this robot has none, and it can never be docked.
+    module_port: ""
+    scan_topic: scan_masked
+    # So far in front of the contacts it stops. 0.0: to the contacts. Only with the exceptions of the motion gate and of the filter of the
+    # L2, and only after the first trials with a person beside the robot.
+    stop_before_m: 0.05
+    # From a command of this program until the wheels do it: smoother, motion gate, drive. 0.35 s in the simulation of the whole robot; to be
+    # measured on the real one (hardware/charging-station/PRUEFPLAN.md, step 8). Between 0.1 and 0.45 s the contacts are pressed well.
+    lag_s: 0.35
+    # When charging ends: the voltage at the battery while it charges. 41.3 V is calculated for 95 %; to be set by a measured curve.
+    full_v: 41.3
+    again_percent: 85.0
+    capacity_ah: 17.5

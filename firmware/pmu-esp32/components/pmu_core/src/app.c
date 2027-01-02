@@ -657,18 +657,19 @@ void pmu_app_step(pmu_app_t *a, const pmu_raw_t *raw, uint32_t now, pmu_pins_t *
     uint32_t held = btn ? 0 : now - a->button_ms;
 
     a->mon.switched_off = a->lc.out.released;
+    a->mon.motion_locked = pmu_mo_locked(&a->mo);
     pmu_monitor_update(&a->mon, &a->params, x, &a->ev, now);
     if (pmu_cur_update(&a->cur, &a->params, x, pmu_mo_open(&a->mo), pmu_mo_locked(&a->mo), &a->ev, now, dt))
         a->force_off = PMU_EV_LOCKED_CURRENT;
+    bool hbv = pmu_hb_valid(&a->hb, now, (uint32_t)P(HEARTBEAT_STALE_MS));
     pmu_bat_input_t bi = {.hall_mv = raw->adc_hall_mv, .charge_ma = x->charge_ma, .batt_ma = x->batt_ma,
-                          .rest_mv = x->rest_mv, .uv_stage = a->mon.uv_stage};
+                          .rest_mv = x->rest_mv, .uv_stage = a->mon.uv_stage, .linux_alive = hbv};
     pmu_bat_update(&a->bat, &a->params, &bi, &a->ev, now, dt);
     pmu_params_set_info(&a->params, PMU_P_BATTERY_CAPACITY_MEASURED_MAH, a->bat.capacity_measured_mah);
-    bool charging = pmu_bat_charging(&a->bat);
+    bool charging = pmu_bat_charging(&a->bat), at_station = charging || pmu_bat_station(&a->bat);
     pmu_ev_set(&a->ev, PMU_EV_PARAM_SET_INVALID, !pmu_params_set_valid(&a->params), a->params.set_state, now);
 
-    /* Heartbeat and Linux state. */
-    bool hbv = pmu_hb_valid(&a->hb, now, (uint32_t)P(HEARTBEAT_STALE_MS));
+    /* Linux state. */
     uint8_t ls = hbv ? a->hb.last.linux_state : PMU_LC_UNKNOWN;
     uint8_t flags = hbv ? a->hb.last.flags : 0;
     bool ready = hbv && pmu_hb_linux_ready(&a->hb);
@@ -715,6 +716,7 @@ void pmu_app_step(pmu_app_t *a, const pmu_raw_t *raw, uint32_t now, pmu_pins_t *
     if (must_wait(a, now)) inh |= 1u << PMU_INH_START_DELAY;
     if (!pmu_params_set_valid(&a->params)) inh |= 1u << PMU_INH_PARAM_SET;
     if (charging || a->bat.no_signal) inh |= 1u << PMU_INH_CHARGING;   /* FW-91: no latch, no MOTION_REQUEST */
+    if (pmu_bat_station(&a->bat)) inh |= 1u << PMU_INH_STATION;        /* FW-95: the contacts are live without charging, too */
     if (pmu_up_active(&a->up)) inh |= 1u << PMU_INH_UPDATE;       /* transfer, installed or not yet confirmed */
     if (a->lc.shutting_down || a->lc.out.released) inh |= 1u << PMU_INH_SHUTDOWN;
     if (faults) inh |= 1u << PMU_INH_FAULT_ACTIVE;
@@ -724,7 +726,7 @@ void pmu_app_step(pmu_app_t *a, const pmu_raw_t *raw, uint32_t now, pmu_pins_t *
     bool linux_down = !hbv || (!ready && ls != PMU_LC_SHUTTING_DOWN);
     bool stop_now = (linux_down && !hold) || a->mo.switch_defect || ev_stop == PMU_STOP_NOW;
     bool stop_planned = ev_stop == PMU_STOP_PLANNED || a->lc.out.stop_planned || ls == PMU_LC_SHUTTING_DOWN ||
-                        charging;                                                          /* FW-91: arms first */
+                        at_station;                                                        /* FW-91, FW-95: arms first */
 
     pmu_mo_input_t mi = {.stop_now = stop_now, .stop_planned = stop_planned, .linux_down = linux_down, .hold = linux_down && hold,
                          .hold_value = hbv ? ls : 0, .inhibited = inh != 0, .armed_sense = in & PMU_IN_MOTION_ARMED,
@@ -743,8 +745,13 @@ void pmu_app_step(pmu_app_t *a, const pmu_raw_t *raw, uint32_t now, pmu_pins_t *
     pmu_lc_input_t li = {.arms_held = hold && pmu_mo_open(&a->mo), .hb_valid = hbv, .linux_state = ls, .button_short = short_press, .button_held_ms = held,
                          .cmd_shutdown = a->cmd_shutdown, .cmd_poweroff_ready = a->cmd_poweroff_ready,
                          .motion_locked = pmu_mo_locked(&a->mo), .update_running = pmu_up_active(&a->up),
-                         .charging = charging, .shutdown_cause = sd_cause, .force_off = a->force_off, .meas = x};
+                         .at_station = at_station, .shutdown_cause = sd_cause, .force_off = a->force_off, .meas = x};
+    bool judging = a->lc.start_check;
     pmu_lc_update(&a->lc, &li, &a->params, &a->ev, now);
+    if (judging && !a->lc.start_check && VALID(a->lc.start_rest_mv)) {   /* FW-96: switched on, perhaps while it is charged */
+        int32_t rise = VALID(x->charge_ma) && x->charge_ma > 0 ? x->charge_ma * P(SOURCE_RESISTANCE_MOHM) / 1000 : 0;
+        pmu_bat_switched_on(&a->bat, &a->params, a->lc.start_rest_mv - rise, &a->ev, now);
+    }
     a->cmd_shutdown = a->cmd_poweroff_ready = false;
     store_defects(a);
     /* Displayed state: the button first, then what the lifecycle says; the warning only replaces the states of Linux. */
@@ -768,6 +775,7 @@ void pmu_app_step(pmu_app_t *a, const pmu_raw_t *raw, uint32_t now, pmu_pins_t *
     if (drives_off_req) requests |= PMU_RQ_DRIVES_OFF;
     if (a->lc.out.shutdown_pending) requests |= PMU_RQ_SHUTDOWN_PENDING;
     if (charging) requests |= PMU_RQ_CHARGING;
+    if (pmu_bat_station(&a->bat)) requests |= PMU_RQ_STATION_SUPPLY;
     if (pmu_bat_dock(&a->bat)) requests |= PMU_RQ_GO_TO_DOCK;     /* FW-45: with uv stage 2 the more careful wins */
     send_frames(a, requests, now);
 

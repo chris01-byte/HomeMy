@@ -25,12 +25,13 @@ def battery(snapshot):
     out_a, in_a = m.get("batt_a"), m.get("charge_a")
     current = NAN if out_a is None else (in_a or 0.0) - out_a
     charging = "Laden" in st.get("requests", [])
+    supplied = "STATION_SUPPLY" in st.get("request_codes", [])      # the battery rests, only the PMU itself draws on it
     soc = m.get("soc_pct")
     return {"voltage": _num(m.get("batt_v")), "current": current, "charge": NAN, "capacity": NAN,
             "design_capacity": DESIGN_CAPACITY_AH, "percentage": NAN if soc is None else soc / 100.0,
             "temperature": NAN,
             "power_supply_status": STATUS_CHARGING if charging else
-            (STATUS_DISCHARGING if not math.isnan(current) and current < 0 else STATUS_NOT_CHARGING),
+            (STATUS_DISCHARGING if not math.isnan(current) and current < 0 and not supplied else STATUS_NOT_CHARGING),
             "power_supply_health": HEALTH_UNKNOWN, "power_supply_technology": TECHNOLOGY_LION,
             "present": bool(snapshot.get("connected")), "location": "dummy, not measured" if snapshot.get("dummy") else "main"}
 
