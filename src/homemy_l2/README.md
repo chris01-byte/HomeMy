@@ -85,6 +85,11 @@ Input: `l2/points`, `arm_rechts/joint_states`, `arm_links/joint_states` and `lif
 [`homemy.yaml`](../../hardware/arm-body-model/homemy.yaml) of the clone in which this was built, or from
 the file named by `ROBOTERARM_KOERPER`, the arm links from the collision shapes in the arm's URDF.
 
+An arm is where its `joint_states` says, at the time of their stamp. Silence means that nobody knows: a cloud without a position
+within 0.1 s is not published, and the robot stops. Ten a second are enough while an arm stands. Tried with the arm's own guard at
+simulated motors (arm repository 1f99c73, 2027-01-02): no gap over 0.15 s when driver and guard take turns or the driver crashes, the
+last cloud 0.76 s after an arm has lost its power, and the first 0.71 s after it is back.
+
 | Output | Content |
 | --- | --- |
 | `l2/obstacles` | points from 3 cm to 1.35 m above the measured floor, up to 4 m away, one per 5 cm cell, or two at one place for a surface on the border of two cells, in `base_footprint`; without what only rays right beside a hand have seen |
