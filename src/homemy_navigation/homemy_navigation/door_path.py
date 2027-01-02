@@ -1662,6 +1662,7 @@ class Passage:
     wide: dict = field(default_factory=dict)        # the same further beside the way, on a leaf that stands wide open
     bent: dict = field(default_factory=dict)        # those that the last path was made for ...
     short_of: frozenset = frozenset()               # ... and of them those that it does not come to: it turns off before
+    turns_off: bool = False             # the last path moves over as if past a handle and turns off before it (``turns_off``)
     careful: bool = False               # the robot was stuck in it and has gone back
     from_within: bool = False           # it was not measured yet when the robot was in it already (_begun_within)
     views_within: int = 0               # so many views from there have gone into the picture
@@ -1887,6 +1888,7 @@ ROLLS_ON_WITH = 0.020                   # ... with so much room for its arms all
 STANDS_FIRST = 1.1                      # s after going back until it hears where to go on. With that in its 4 s it went back again before the latch of the L2 was open
 JUST_BEGUN = 10.0                       # s: so long after an order it may take its run-up before anything else
 SEES_IT_BY = 5.0                        # s: by then a door that it still sees has been measured afresh
+MOVES = 0.7                             # s: its wheels have carried it a centimetre within this time, or turned it by 0.02 rad: it is not held
 ON_THE_SPOT = 0.05                      # m that it may roll back meanwhile. More is no turn on the spot
 TAKES_BACK = 0.15                       # rad: a turn on the spot by more than that it first takes back, before it goes back
 STRAIGHT_BACK = 0.15                    # m that it goes back without turning, if there is no room to turn onto its way: 3 cm beside that at most
@@ -2481,8 +2483,14 @@ class WayBack:
         return self.asked_since is not None and now - self.asked_since >= seconds and not self._moved(now, seconds)
 
     def stood_for(self, now: float) -> float:
-        """Whole seconds of that, 4 at most: then it goes back (``Limits.wedged_for``)."""
+        """Whole seconds of that, 4 at most: then it goes back (``Limits.wedged_for``). None while it moves.
 
+        Beside the handle of a door it had turned onto its path by itself, and was rolling again for half a second. In that second it had come less than
+        3 cm, which counted as held: it left its way past the handle for the short one of ``DoorPath._rolls_on``. That bent away too early, and there
+        the gate held it indeed, until the order failed (long drive "nothalt", GitHub, 2027-01-01)."""
+
+        if self.wheels and now - self.wheels[-1][0] < MOVES:
+            return 0.0
         return next((seconds for seconds in (4.0, 3.0, 2.0, 1.0) if self.stands(now, seconds)), 0.0)
 
     def soon(self, now: float) -> bool:
@@ -4552,15 +4560,25 @@ class DoorPath:
                                   p.used if p.fitted else None, 0.70 if exact else p.reach(),
                                   0.0 if exact and p.real else self.limits.margin - self.limits.side_tight, before)
 
-            made = None if why else line(p.bent, obstacles)
+            # Between the posts it keeps to the kind of way on which it came in: past the handle or turning off before it. For one answer the way behind may
+            # seem shut, and in the middle of the bend round that handle an arm is beside it.
+            rear = {key: jut.begin for key, jut in p.bent.items() if key[0] > 0} if exact else {}
+            inside = p.fitted and p.used is not None and behind > ARMS_IN
+            if inside and p.turns_off and not why and behind > p.after - 2 * self.limits.step:
+                p.passed, p.fitted = True, False        # it is where it turns off: the rest is the planner's
+                continue
+            made = line(p.bent, obstacles, min(rear.values())) if inside and p.turns_off and rear and not why else None
+            turns_off = made is not None
+            made = made if turns_off or why else line(p.bent, obstacles)
             if made is not None and not p.real and made[3].room(obstacles, self.limits, p.bent, behind - 0.14 if behind > -0.16 else -0.30, p.far(), p.reach()) < TIGHT:
                 made = None                             # no door: the usual 3 cm on both sides, and the noise of the LiDAR
             if made is None and not why and (short := not_reached(door, p.bent, obstacles, self.limits, p.far())):
                 made = line({key: jut for key, jut in p.bent.items() if key not in short},
                             np.vstack([obstacles, jut_points(door, {key: p.bent[key] for key in short})]))
-            if made is None and not why and exact and (rear := {key: jut.begin for key, jut in p.bent.items() if key[0] > 0}):
-                short = frozenset(rear)                 # otherwise it would wait in front of this door
-                made = line(p.bent, obstacles, min(rear.values()))
+            if made is None and not why and rear and not inside:
+                made = line(p.bent, obstacles, min(rear.values()))              # otherwise it would wait in front of this door
+                turns_off = made is not None
+            short = frozenset(rear) if turns_off else short
             if made is None and not why and exact:
                 if p.fitted and behind > p.after - 2 * self.limits.step:
                     p.passed, p.fitted = True, False    # not blocked but through: no straight run ends behind the robot
@@ -4573,7 +4591,7 @@ class DoorPath:
             if made is None and p.fitted and self.last is not None and on_it:
                 return self._gone_along(p, door)        # never change the path between the posts for lack of a measurement
             p.fitted, p.used, p.start = made is not None, *(made[3:] if made is not None else (None, None))
-            p.short_of = short if made is not None else frozenset()
+            p.short_of, p.turns_off = short if made is not None else frozenset(), turns_off
             if why:
                 self.waiting, self.waits_at = why, p
                 if p.holds_the_arms(robot, self.limits):
