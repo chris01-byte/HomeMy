@@ -69,7 +69,7 @@ def test_arrives_from_every_start(known, askew):
         assert abs(y) < 0.005 and abs(math.degrees(turn(a - math.pi))) < 1.0, seed
         assert 0.010 < robot.hardest < 0.022, (seed, robot.hardest)         # of 28 mm up to the stop
         assert robot.time - 100.0 < (25.0 if known else 45.0), seed
-        assert run.learned(robot.odom) == (None if known else pytest.approx(robot.nearer, abs=0.006)), seed
+        assert run.learned() == (None if known else pytest.approx(robot.nearer, abs=0.006)), seed
 
 
 def test_presses_the_contacts_before_the_wheels_are_locked():
@@ -93,10 +93,37 @@ def test_the_place_of_the_contacts_does_not_wander_from_visit_to_visit():
         robot = Virtual(start(rng), rng, nearer=0.009)                      # always the same LiDAR
         run, _ = approach(robot, nearer)
         assert run.result.success
-        nearer = run.learned(robot.odom) if nearer is None else nearer
-        assert seed == 0 or run.learned(robot.odom) is None
+        nearer = run.learned() if nearer is None else nearer
+        assert seed == 0 or run.learned() is None
         pressed.append(robot.hardest)
     assert max(pressed) - min(pressed) < 0.005, pressed
+
+
+def test_what_it_learns_does_not_depend_on_how_far_it_gets():
+    """Something stops it as soon as the contacts touch. Still it knows afterwards where they are, and the next visit presses them fully."""
+    for seed, robot in robots(6):
+
+        def each(robot, run):
+            robot.blocked = run.touched is not None
+        run, _ = approach(robot, each=each)
+        assert run.result.success and robot.hardest < 0.010 and run.learned() == pytest.approx(robot.nearer, abs=0.006), seed
+        again = Virtual(start(np.random.default_rng(seed)), np.random.default_rng(seed), nearer=robot.nearer)
+        assert approach(again, run.learned())[0].result.success and again.hardest > 0.010, seed
+
+
+@pytest.mark.parametrize("protection, least, word", [(True, 55.0, "protection"), (False, 0.0, "between")])
+def test_does_not_get_to_the_contacts(protection, least, word):
+    """The stop zone of the L2 held it 4.5 cm in front of them, and it blamed the station (session for driving, 2027-01-02)."""
+    rng, since = np.random.default_rng(1), []
+    robot = Virtual(start(rng), rng, nearer=0.014)              # its LiDAR has the station 14 mm too near: it believes that it is almost there
+
+    def each(robot, run):
+        if robot.nose()[0] < 0.045:
+            robot.blocked, robot.held = True, "obstacle" if protection else ""
+            since.append(robot.time)
+    run, doing = approach(robot, each=each)
+    assert "feels for the contacts" in doing and run.result.code == NOT_ARRIVED and word in run.result.text
+    assert not run.stop and least <= robot.time - since[0] < least + 20.0
 
 
 def test_a_station_that_does_not_switch_off_when_told_to():
@@ -242,11 +269,11 @@ def test_the_wheels_are_not_given_free():
     assert run.result.code == NOT_FREE and "pmu_not_enabled" in run.result.text and robot.true == DOCKED
 
 
-@pytest.mark.parametrize("behind, code, least", [(True, BLOCKED_BEHIND, 55.0), (False, WHEELS_STAND, 4.0)])
-def test_does_not_get_away(behind, code, least):
+@pytest.mark.parametrize("in_the_way, code, least", [(True, BLOCKED_BEHIND, 55.0), (False, WHEELS_STAND, 4.0)])
+def test_does_not_get_away(in_the_way, code, least):
     robot = docked()
     robot.blocked = True
-    run = leave(robot, behind=behind)
+    run = leave(robot, in_the_way=in_the_way)
     assert run.result.code == code and least < robot.time - 100.0 < least + 15.0 and not robot.supplied
 
 

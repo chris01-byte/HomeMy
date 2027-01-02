@@ -120,7 +120,7 @@ Goal of `/dock_approach`: `use_dock_id` and `navigate_to_staging_pose` are `fals
 | --- | --- |
 | 902 | the goal is not valid |
 | 904 | no station seen from there |
-| 905 | not arrived: something stays in the way, the scan or the wheels stay away, somebody else steers, the order has ended |
+| 905 | not arrived: something stays in the way or the protection holds it, also right in front of the contacts, the scan or the wheels stay away, somebody else steers, the order has ended |
 | 906 | it stands at the contacts, but the station does not supply: no mains, a fault, or dirty contacts. The reason is in `error_msg` |
 
 | `error_code` of `/dock_leave` | Meaning |

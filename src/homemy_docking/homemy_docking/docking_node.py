@@ -102,7 +102,7 @@ class DockingNode(Node):
         self.ordered_at, self.needs_order = -math.inf, bool(value("order_topic", "/homemy/mission/drive_active"))
         self.stays_on, self.fingerprint, self.trusted, self.switched_off = True, None, False, False
         self.looking, self.station_seen = None, False
-        self.held, self.behind, self.latched, self.by_hand = "", False, False, False
+        self.held, self.obstacle, self.latched, self.by_hand = "", False, False, False
         self.pmu, self.pmu_at, self.battery, self.estop, self.asked_pmu = {}, -math.inf, Battery(), None, -math.inf
         self.pulse_until, self.was_supplied = -math.inf, False
 
@@ -187,7 +187,7 @@ class DockingNode(Node):
             reasons = [] if status.get("open") else [r for r in status.get("reasons", []) if r not in NOTHING]
         except (ValueError, AttributeError):
             return
-        self.behind = "obstacle" in reasons
+        self.obstacle = "obstacle" in reasons
         self.held = ", ".join(r for r in reasons if r != "obstacle")
 
     def _on_latch(self, message):
@@ -380,7 +380,7 @@ class DockingNode(Node):
             self._leave(now)
 
     def _now(self, now):
-        return Now(now, self._position(), self.module.state.supplied, self.held, self.behind or self.latched)
+        return Now(now, self._position(), self.module.state.supplied, self.held, self.obstacle or self.latched)
 
     def _approach(self, now):
         if self.near is None:
@@ -408,7 +408,7 @@ class DockingNode(Node):
 
     def _has_docked(self, base, run):
         self.docked, self.docked_at, self.by_hand = True, base, False
-        nearer = run.learned(base)
+        nearer = run.learned()
         if nearer is not None and abs(nearer) > 0.03:
             nearer = None                                       # no LiDAR errs so much: it was docked already, or has seen something else
         self._keep(self._from_here(DOCKED), nearer)

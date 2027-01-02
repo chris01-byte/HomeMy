@@ -54,7 +54,7 @@ class Now(NamedTuple):
     base: Optional[tuple]               # the robot in odom, None: not known
     supplied: bool = False              # the charge module says that the station feeds the robot
     held: str = ""                      # why the motion gate lets nothing through, "" if it does
-    behind: bool = False                # something stands right behind the robot
+    in_the_way: bool = False            # the protection says that something is, on the way it wants to go
 
 
 class Result(NamedTuple):
@@ -121,12 +121,13 @@ class Approach:
         own = seen_from(self.place.pose, ahead(base, FRONT))
         return own[0]
 
-    def learned(self, base):
+    def learned(self):
         """After docking: by how much the LiDAR has the station too near. None: nothing new.
 
-        Only the first time it has felt where the contacts are. Later it drives by what it knows. Taken over from the place where it then
-        stands, it pressed them 2 mm harder at every visit, until it ran against the stop (calculated, 2027-01-02)."""
-        return None if self.known or base is None or self.place.pose is None else -self.distance(base)
+        Only the first time it has felt where the contacts are, and what counts is where they touched, not where it stands in the end: it may
+        not have got any further. Later it drives by what it knows. Taken over from the place where it then stands, it pressed them 2 mm
+        harder at every visit, until it ran against the stop (calculated, 2027-01-02)."""
+        return None if self.known or self.touched is None or self.aim is None else -self.aim
 
     # Steps
     def _to(self, doing, time):
@@ -263,14 +264,19 @@ class Approach:
                 return self._end(True, 0, "the station supplies the robot, but does not switch off when told to")
             return STAND
         if self.doing in ("feels for the contacts", "presses the contacts"):
-            stuck = self.progress.stuck_for(now, (limits.last_speed, 0.0)) > 0.6    # the springs are at their end, or something is between
+            # The springs are at their end, or something is between. Or the protection holds it: then it waits, as anywhere else
+            guarded = (now.held or now.in_the_way) and not self.touched
+            stuck = self.progress.stuck_for(now, (limits.last_speed, 0.0)) > (limits.patience_s if guarded else 0.6)
             if left <= self.aim + 0.003 or stuck and self.touched:
                 if self.doing == "presses the contacts":
                     self.pressed, self.stop = True, False           # from now on it may supply and charge
                 self._to("waits for the station", now.time)
                 return STAND
+            if stuck and left + (self.nearer if self.known else 0.0) <= limits.step_m and not guarded:
+                return self._end(False, NO_SUPPLY, "it stands at the contacts and gets no further, but the station does not supply it")
             if stuck:
-                return self._end(False, NO_SUPPLY, "it gets no further, and the station does not supply it: something is between the contacts")
+                return self._end(False, NOT_ARRIVED, f"the protection holds it in front of the contacts {now.held}".strip() if guarded else
+                                 "it gets no further: something is between it and the contacts")
             return limits.last_speed, 0.0
         return STAND
 
@@ -326,7 +332,7 @@ class Leave:
             return self._end(True, 0, "it can turn here")
         command = (-limits.near_speed, max(-0.1, min(0.1, -1.0 * own[2] + 2.0 * own[1])))
         stuck = self.progress.stuck_for(now, command)
-        if stuck > (limits.patience_s if now.behind or now.held else 5.0):
-            return self._end(False, BLOCKED_BEHIND if now.behind or now.held else WHEELS_STAND,
-                             f"something stays behind it {now.held}".strip() if now.behind or now.held else "the wheels do not turn as told")
+        if stuck > (limits.patience_s if now.in_the_way or now.held else 5.0):
+            return self._end(False, BLOCKED_BEHIND if now.in_the_way or now.held else WHEELS_STAND,
+                             f"something stays behind it {now.held}".strip() if now.in_the_way or now.held else "the wheels do not turn as told")
         return command
