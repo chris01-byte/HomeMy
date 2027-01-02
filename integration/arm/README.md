@@ -34,9 +34,10 @@ Then build HomeMy as usual. Building starts nothing. The driver of the motors, `
 | How much room is beside the robot in front of it | remap the arm's `flaeche/platz` to `l2/table_space`; without it the arm stays still |
 | The arm's report after each grasp | remap the arm's `arm/griff` to `/homemy/arm/grasp_json` |
 | Whether the arm may keep its power when the computer fails | nothing to set for one arm: `pmu_bridge` listens to `/arm/frei` by itself. A second arm will need a namespace of its own, and `arms_free_topics` of `pmu_bridge` then names both. While the message is missing, no arm counts as free |
+| Where the arm is | `joint_states`, for HomeMY as `arm_rechts/joint_states` and `arm_links/joint_states`: 100 Hz from the driver while the arm is released, otherwise 10 Hz from the arm's guard. Silence means that nobody knows, `ohne_stellung` in `arm/waechter` says why. The launch file only loads the `joint_state_broadcaster` (`--inactive`), the guard switches it |
 | From which voltage the arm lies down | parameters of the arm's guard `arm_waechter`, in V at the motors: `akku_warnung_v` 35.0 and `akku_ablegen_v` 33.0, for the battery that cuts at 27.5 V (the same steps as the PMU). Without them it does not release the arm; at a bench supply both are 0 |
 | How empty the battery is, for the app | `arm/waechter`: `akku` and `akku_text`, a German sentence; `arm/spannung` in V |
-| The arm goes down by itself (battery, a motor too hot, a person) | `zustand` in `arm/waechter` is `senkt`: the robot stands still until it is `aus`, for nobody has checked what is below the arm |
+| The arm goes down by itself (battery, a motor too hot, a person) | `zustand` in `arm/waechter` is `senkt`: the robot stands still until it is `aus`, for nobody has checked what is below the arm. `ursache` names the reason for programs (`person`, `akku`, `hitze`, `strom`, `fehler`) and stays until a person releases the arm again |
 
 One thing HomeMy takes from the arm: how far from a surface the robot stands. `table_approach` reads `roboterarm_planning/standplatz.py`, so HomeMy has to be built on top of the arm's workspace as above. Without the package it stands 0.28 m from every table, refuses what is higher than 0.79 m, and says so in its log when it starts.
 
