@@ -1605,6 +1605,38 @@ def test_from_a_turn_on_the_spot_it_goes_back_as_long_as_it_comes_nearer_to_its_
     assert (math.dist(there[:2], robot.true[:2]) > 0.17) is comes_back and (comes_back or seconds <= 2)          # 30 cm at most
 
 
+def test_who_stood_to_look_beside_a_door_has_not_been_held():
+    """It had turned round in front of a bathroom door and stood for 4.4 s until the L2 had looked beside it. As soon as the way led on, that counted as being
+    held: it turned back and went 28 cm back, to where it could neither turn nor go on (long drive "runde", GitHub, 2027-01-02)."""
+
+    robot = OnTheFloor()
+    for _ in range(16):
+        robot.second()
+    for _ in range(3):                                                  # on the spot, 0.2 rad a second
+        for pose in (robot.true, robot.believed, robot.wheels):
+            pose[2] += 0.2
+        robot.second(0.0)
+
+    def ask(looks):                                                     # a little more than a second later, in the order of the node
+        for _ in range(20):
+            robot.now += 0.051
+            robot.way.drive(robot.now, *robot.wheels)
+        held = robot.way.stood_for(robot.now)
+        return robot.way.ask(robot.now, on_the_floor(robot.believed), clear=True, looks=looks), held
+
+    ask(True)
+    assert all(ask(True) == (None, 0.0) for _ in range(9))              # it looks, however long that takes
+    told = [ask(False) for _ in range(6)]                               # from here on it is told to go on, and stands all the same
+    assert [way is not None for way, _ in told].index(True) == 4 and [held for _, held in told[:4]] == [0.0, 1.0, 2.0, 3.0]
+
+
+@pytest.mark.parametrize("waiting, looking, looks", [("not looked beside", 3, True), ("not looked beside", 11, False), ("blocked", 3, False), ("", 0, False)])
+def test_it_looks_beside_a_door_only_as_long_as_that_takes(waiting, looking, looks):
+    doors = DoorPath(np.empty((0, 2)), 0.025)
+    doors.waiting, doors.looking = waiting, looking
+    assert doors.looks_beside() is looks
+
+
 @pytest.mark.parametrize("thing, turn, may", [
     ((0.06, -0.30), 8, True), ((0.06, -0.30), 10, False), ((0.06, -0.30), -20, True),   # ahead of its right arm: 4 cm have to be left
     ((-0.005, -0.30), 3, False), ((-0.005, -0.30), -10, True),                          # 3.8 cm: no nearer, but away from it

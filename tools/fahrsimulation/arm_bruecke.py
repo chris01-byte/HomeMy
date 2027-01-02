@@ -421,7 +421,10 @@ class Bruecke:
             if time.monotonic() > ende:
                 raise TimeoutError("Der Bahnregler des Arms meldet sich nicht.")
             time.sleep(0.5)
-        a = self.rufen(SetBool, "arm/freigeben", SetBool.Request(data=True))
+        # Gleich nach dem Start klärt der Wächter des Arms, wie er steht, und lehnt so lange ab: „Es läuft schon eine Freigabe oder ein Absenken.“ Ein
+        # Mensch drückt dann noch einmal. Hier war die Fahrt zu Ende, bevor sie begann (holen, GitHub, 02.01.2027).
+        while not (a := self.rufen(SetBool, "arm/freigeben", SetBool.Request(data=True))).success and time.monotonic() < ende:
+            time.sleep(1.0)
         time.sleep(1.0)
         b = self.rufen(SwitchController, "controller_manager/switch_controller", SwitchController.Request(
             activate_controllers=["arm_controller"], strictness=SwitchController.Request.STRICT, timeout=Duration(sec=5)))

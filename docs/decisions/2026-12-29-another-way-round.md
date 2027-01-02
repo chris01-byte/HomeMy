@@ -1,7 +1,7 @@
 # Decision: HomeMy walks round a narrow place if it can, and else through the middle
 
 Date: 2026-12-29
-Status: built, tested in simulation only. Since 2026-12-30 the way round must be an easy one: [held, it goes back](2026-12-30-held-it-goes-back.md)
+Status: built, tested in simulation only. Since 2026-12-30 the way round must be an easy one: [held, it goes back](2026-12-30-held-it-goes-back.md). Since 2027-01-02 it also leaves alone what it waits for in vain
 Related: [the roomiest line through a door](2026-12-24-roomiest-line-through-doors.md), [how HomeMy carries something](2026-12-29-carrying-pose.md), [self-healing](2026-12-22-self-healing.md)
 
 ## Why
@@ -67,6 +67,16 @@ In home w4_4 of the independent agents the robot left a door of 74 cm alone. The
 
 - If the planner finds no way, those places are opened first that the robot only did not choose (`DoorPath.opens_again`). For the same goal it goes through them. What did not fit stays closed until nobody finds a way without it either.
 - A place of 72 cm or more it does not leave alone at all, unless it was stuck in it twice. Since it plans with its true outline it gets through with 5 cm on each side, and nobody knows what stands on the way round.
+
+## Changed on 2027-01-02
+
+The rule asked first whether the robot had measured the place. In front of a gap of 65 cm between a door leaf and a coffee table (home 1) it never could: from there the LiDAR saw one leg of the table at most. In another drive it had measured 71 cm from leg to leg, and the L2 saw the top stand out into the way, so no line led through. Both times it waited until the order failed, with more than a metre of room on the other side of the table.
+
+- **Where the robot has waited in vain for ten answers, about 10 s, from one place, it takes any other way to the goal, however long** (`DoorPath.leaves_alone`). In vain means that it cannot measure the place from there, or that no way leads through. The same helps in front of a door that is closed by now, or where somebody stays.
+- Should no other way lead there after all, it waits at that place as before, and does not leave it alone again for the same goal.
+- While it comes nearer or turns, it does not count as waiting: it may see more in a moment.
+
+Calculated again with the same random numbers, the three drives in home 1 that had failed arrive, and so do the three with something in the hand. In home 60 a drive had ended between two tables with 67.5 cm. There nothing was wrong: stuck twice, the robot went round by itself, and it arrives after 308 s. The calculation ends after 300.
 
 ## Way Back
 

@@ -1942,6 +1942,7 @@ class WayBack:
         self.was_late = False                   # the last answer said that it comes too late for a handle
         self.why = ""                           # why it does not go back, as of the last answer
         self.in_vain = 0                        # so often in a row it began to go back since it last moved, and did not roll
+        self.led_on_since: Optional[float] = -math.inf  # since then it is told to go on; None: it stands there to look beside a door
         self.told_right = math.inf              # so far back the way is right that the L2 has made of its own commands, m
 
     def put_right(self, said, says) -> None:
@@ -2033,7 +2034,7 @@ class WayBack:
     def ask(self, now: float, spot: Optional[Spot], spinning: bool = False, allowed: bool = True, held: bool = False,
             wedged: bool = False, clear: bool = False, turns: bool = True, on_map: Optional[tuple] = None,
             free: Optional[Callable] = None, run_up: float = 0.0, at_once: bool = False,
-            turns_round: Optional[Callable] = None, too_late: bool = False, patience: float = 0.0) -> Optional[np.ndarray]:
+            turns_round: Optional[Callable] = None, too_late: bool = False, patience: float = 0.0, looks: bool = False) -> Optional[np.ndarray]:
         """(x, y, yaw) of the way back, from here on, in the frame of the path, or None: drive on.
 
         Once a second while the robot navigates. spot: ``DoorPath.where``. spinning: its wheels spin
@@ -2053,9 +2054,11 @@ class WayBack:
         patience: s of a clear way that the stop latch of the L2 wants to see now before it opens. If it did not get away the last time, the latch lets it
         go back no further, and only that can help. It tried to go back again after 4 s, eleven times in 100 s. With each of them the latch began to wait
         anew, so it never opened, and the order failed in front of a clear way (whole software, GitHub, 2027-01-01).
+        looks: it stands there so that the L2 can look beside a door (``DoorPath.looks_beside``). Nothing holds it then, and the clock begins when that is over.
         """
 
         self.why = ""
+        self.led_on_since = None if looks else now if self.led_on_since is None else self.led_on_since
         if self.in_vain and self.stuck_at is None and self._moved(now, 1.5):
             self.in_vain = 0
         self.begins(now)
@@ -2073,7 +2076,7 @@ class WayBack:
             self._remember(now, spot)
         if self.stuck_at is None:
             def stands(seconds: float) -> bool:
-                return now - self.asked_since >= seconds and not self._moved(now, seconds)
+                return self.is_held(now, seconds)
 
             waits, self.waits, self.stands_by = self.waits, None, False
             # Straight ahead one answer may see too little room where the motion gate lets it pass. Beside a shoe rack, 6 cm on each side,
@@ -2482,6 +2485,15 @@ class WayBack:
 
         return self.asked_since is not None and now - self.asked_since >= seconds and not self._moved(now, seconds)
 
+    def is_held(self, now: float, seconds: float) -> bool:
+        """The same, and it was told to go on all the time.
+
+        It had turned round in front of a bathroom door and stood for 4.4 s until the L2 had looked beside it. As soon as the way led on, that counted as
+        being held: it turned all the way back and went back 28 cm, to where it could neither turn nor go on, and the order failed (long drive "runde",
+        GitHub, 2027-01-02). On a faster computer those looks take less than 4 s."""
+
+        return self.led_on_since is not None and now - self.led_on_since >= seconds and self.stands(now, seconds)
+
     def stood_for(self, now: float) -> float:
         """Whole seconds of that, 4 at most: then it goes back (``Limits.wedged_for``). None while it moves.
 
@@ -2491,7 +2503,7 @@ class WayBack:
 
         if self.wheels and now - self.wheels[-1][0] < MOVES:
             return 0.0
-        return next((seconds for seconds in (4.0, 3.0, 2.0, 1.0) if self.stands(now, seconds)), 0.0)
+        return next((seconds for seconds in (4.0, 3.0, 2.0, 1.0) if self.is_held(now, seconds)), 0.0)
 
     def soon(self, now: float) -> bool:
         """It will go back as soon as the door is measured afresh. Not for ever: turning on, it may never be."""
@@ -2633,6 +2645,7 @@ class DoorPath:
         self.looked: Optional[tuple] = None             # (from where it found no way for its outline, so many answers it does not search again)
         self.no_way: Optional[tuple] = None             # (the two things between which the path does not fit, how often it has found that)
         self.left_alone: Optional[float] = None         # m: so wide is the narrow place that it has just closed for whoever plans ...
+        self.waits_since: Optional[tuple] = None        # (the narrow place in front of which it waits, where it stands there, for so many answers)
         self.width_left = 0.0                           # ... and the last one of which it has told (``leaves_alone``)
         self.wedged = False                             # nothing leads out of there forwards: only back on its own way
         self.turns_behind: Optional[tuple] = None       # (door, along): it goes on through that one first, to turn round from there on
@@ -4051,6 +4064,11 @@ class DoorPath:
 
         return self.waiting == "not looked beside" and self.looking > self.limits.looks_long
 
+    def looks_beside(self) -> bool:
+        """It stands in front of a door for that, or turns towards it, and not for longer than it takes."""
+
+        return self.waiting == "not looked beside" and not self.waits_long()
+
     def _look_ahead(self, path: np.ndarray, robot, seen: np.ndarray, spare, wedged: bool = False) -> Ahead:
         """way_through, but not again and again where it has just found nothing: that takes a quarter of a second, and longer on a slow computer."""
 
@@ -4335,7 +4353,8 @@ class DoorPath:
 
     def leaves_alone(self, robot) -> bool:
         """Is there one more narrow place that it leaves alone from now on (``shut``)? The next one on the path that it has measured, if the way
-        round it is only a little longer. However long that is, if the place is narrower than any door, or the robot was stuck in it twice.
+        round it is only a little longer. However long that is, if the place is narrower than any door, the robot was stuck in it twice, or it waits in
+        front of it in vain.
 
         Through a narrow place it drives slowly and close to both sides, and first it stops to look. That takes longer than a few metres more.
         Not while it stands in it or in another one: whoever plans the way could not begin beside a closed place.
@@ -4345,12 +4364,14 @@ class DoorPath:
             self.width_left, self.left_alone = self.left_alone, None
             return True
         p = next((p for p in self.passages if not p.passed), None)
-        if p is None or p.seen is None or self.inside or self.over or not p.narrow(self.limits):
+        in_vain = self._waits_in_vain(p, robot)
+        if p is None or p.seen is None and not in_vain or self.inside or self.over or not p.narrow(self.limits):
             return False
-        along, across = p.seen.local([robot[:2]])[0]
-        if along > -SHUT_FROM and abs(across) < p.seen.width:
+        place = p.seen or p.door
+        along, across = place.local([robot[:2]])[0]
+        if along > -SHUT_FROM and abs(across) < place.width:
             return False
-        line = tuple(tuple(map(float, p.seen.world(0.0, side * (p.seen.width / 2 + 0.05)))) for side in (1, -1))
+        line = tuple(tuple(map(float, place.world(0.0, side * (place.width / 2 + 0.05)))) for side in (1, -1))
         if self._is_among(line, self.shut):
             return False
         if p.detour is None:
@@ -4358,16 +4379,33 @@ class DoorPath:
             # such orders it arrived, in 505 of 551 others (counter-check, rounds 5 and 6): the way round was as narrow, and it went to and fro.
             length = lambda closed, room=ROOM: length_of_the_way(self.floor, robot[:2], self.path[-1], closed, room)                 # noqa: E731
             p.detour = (math.inf,) * 2 if self.floor is None else tuple(length([*self.shut, line], room) - min(length(self.shut), 1e6) for room in (ROOM, EASY))
-        chooses = bool(p.seen.width >= self.limits.no_door and p.tried <= 1)
+        chooses = bool(not in_vain and p.seen.width >= self.limits.no_door and p.tried <= 1)
         if not p.detour[chooses] < (self.limits.roundabout if chooses else math.inf):
             return False
-        if chooses and (p.seen.width >= self.limits.good_enough or self._is_among(line, self.needed)):
+        if chooses and p.seen.width >= self.limits.good_enough or (chooses or in_vain) and self._is_among(line, self.needed):
             return False
         self.shut.append(line)
-        if chooses:
+        if chooses or in_vain:                          # should no other way lead there after all, it waits here as before
             self.by_choice.append(line)
-        self.width_left = p.seen.width
+        self.width_left = place.width
         return True
+
+    def _waits_in_vain(self, p: Optional[Passage], robot) -> bool:
+        """It has stood in front of this narrow place for ``looks_long`` answers, and either it cannot measure it from there or no way leads through.
+
+        Between a leaf and a coffee table it waited until the order failed, with more than a metre of room on the other side of the table: the LiDAR
+        saw one leg of it at most, so the gap was never measured, or the L2 saw its top stand out into the way (3 of 597 calculated drives, home 1,
+        2027-01-02). Somebody who stands in a door for so long, or a door that is closed, is no other case."""
+
+        if p is None or self.waiting not in ("not measured", "blocked", "too narrow"):
+            self.waits_since = None
+            return False
+        door, pose, answers = self.waits_since or ((math.inf, math.inf), robot, 0)
+        if (math.dist(door, (p.door.x, p.door.y)) > 0.30 or math.dist(pose[:2], robot[:2]) > 0.05
+                or abs(math.remainder(pose[2] - robot[2], 2.0 * math.pi)) > math.radians(5.0)):
+            pose, answers = robot, 0                    # it still comes nearer, or turns, or has gone back for another run at it
+        self.waits_since = (p.door.x, p.door.y), tuple(pose), answers + 1
+        return answers + 1 > self.limits.looks_long
 
     @staticmethod
     def _is_among(line: tuple, others: List[tuple]) -> bool:
