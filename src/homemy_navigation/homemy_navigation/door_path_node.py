@@ -588,7 +588,7 @@ class DoorPathNode(Node):
                                 self.may_go_back if spot.in_a_door else self.may_go_back_on_floor,
                                 self.held or self._seconds() - self.held_at < HELD_FOR, self.doors.wedged, self.doors.clear, self.doors.turns,
                                 self.on_map, self.doors.free_on, self.doors.run_up, at_once, self.doors.turns_round_in, self.doors.too_late,
-                                0.0 if self.barred_since is None else self._barred_for())
+                                0.0 if self.barred_since is None else self._barred_for(), self.doors.looks_beside())
         if way is not None and not went:
             self.wheels.reset()
         if way is None:

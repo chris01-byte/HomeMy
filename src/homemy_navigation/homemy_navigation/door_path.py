@@ -1942,6 +1942,7 @@ class WayBack:
         self.was_late = False                   # the last answer said that it comes too late for a handle
         self.why = ""                           # why it does not go back, as of the last answer
         self.in_vain = 0                        # so often in a row it began to go back since it last moved, and did not roll
+        self.led_on_since: Optional[float] = -math.inf  # since then it is told to go on; None: it stands there to look beside a door
         self.told_right = math.inf              # so far back the way is right that the L2 has made of its own commands, m
 
     def put_right(self, said, says) -> None:
@@ -2033,7 +2034,7 @@ class WayBack:
     def ask(self, now: float, spot: Optional[Spot], spinning: bool = False, allowed: bool = True, held: bool = False,
             wedged: bool = False, clear: bool = False, turns: bool = True, on_map: Optional[tuple] = None,
             free: Optional[Callable] = None, run_up: float = 0.0, at_once: bool = False,
-            turns_round: Optional[Callable] = None, too_late: bool = False, patience: float = 0.0) -> Optional[np.ndarray]:
+            turns_round: Optional[Callable] = None, too_late: bool = False, patience: float = 0.0, looks: bool = False) -> Optional[np.ndarray]:
         """(x, y, yaw) of the way back, from here on, in the frame of the path, or None: drive on.
 
         Once a second while the robot navigates. spot: ``DoorPath.where``. spinning: its wheels spin
@@ -2053,9 +2054,11 @@ class WayBack:
         patience: s of a clear way that the stop latch of the L2 wants to see now before it opens. If it did not get away the last time, the latch lets it
         go back no further, and only that can help. It tried to go back again after 4 s, eleven times in 100 s. With each of them the latch began to wait
         anew, so it never opened, and the order failed in front of a clear way (whole software, GitHub, 2027-01-01).
+        looks: it stands there so that the L2 can look beside a door (``DoorPath.looks_beside``). Nothing holds it then, and the clock begins when that is over.
         """
 
         self.why = ""
+        self.led_on_since = None if looks else now if self.led_on_since is None else self.led_on_since
         if self.in_vain and self.stuck_at is None and self._moved(now, 1.5):
             self.in_vain = 0
         self.begins(now)
@@ -2073,7 +2076,7 @@ class WayBack:
             self._remember(now, spot)
         if self.stuck_at is None:
             def stands(seconds: float) -> bool:
-                return now - self.asked_since >= seconds and not self._moved(now, seconds)
+                return self.is_held(now, seconds)
 
             waits, self.waits, self.stands_by = self.waits, None, False
             # Straight ahead one answer may see too little room where the motion gate lets it pass. Beside a shoe rack, 6 cm on each side,
@@ -2482,6 +2485,15 @@ class WayBack:
 
         return self.asked_since is not None and now - self.asked_since >= seconds and not self._moved(now, seconds)
 
+    def is_held(self, now: float, seconds: float) -> bool:
+        """The same, and it was told to go on all the time.
+
+        It had turned round in front of a bathroom door and stood for 4.4 s until the L2 had looked beside it. As soon as the way led on, that counted as
+        being held: it turned all the way back and went back 28 cm, to where it could neither turn nor go on, and the order failed (long drive "runde",
+        GitHub, 2027-01-02). On a faster computer those looks take less than 4 s."""
+
+        return self.led_on_since is not None and now - self.led_on_since >= seconds and self.stands(now, seconds)
+
     def stood_for(self, now: float) -> float:
         """Whole seconds of that, 4 at most: then it goes back (``Limits.wedged_for``). None while it moves.
 
@@ -2491,7 +2503,7 @@ class WayBack:
 
         if self.wheels and now - self.wheels[-1][0] < MOVES:
             return 0.0
-        return next((seconds for seconds in (4.0, 3.0, 2.0, 1.0) if self.stands(now, seconds)), 0.0)
+        return next((seconds for seconds in (4.0, 3.0, 2.0, 1.0) if self.is_held(now, seconds)), 0.0)
 
     def soon(self, now: float) -> bool:
         """It will go back as soon as the door is measured afresh. Not for ever: turning on, it may never be."""
@@ -4051,6 +4063,11 @@ class DoorPath:
         """In front of a door that the L2 is to look at, and for longer than that takes: there is no place from which it could."""
 
         return self.waiting == "not looked beside" and self.looking > self.limits.looks_long
+
+    def looks_beside(self) -> bool:
+        """It stands in front of a door for that, or turns towards it, and not for longer than it takes."""
+
+        return self.waiting == "not looked beside" and not self.waits_long()
 
     def _look_ahead(self, path: np.ndarray, robot, seen: np.ndarray, spare, wedged: bool = False) -> Ahead:
         """way_through, but not again and again where it has just found nothing: that takes a quarter of a second, and longer on a slow computer."""

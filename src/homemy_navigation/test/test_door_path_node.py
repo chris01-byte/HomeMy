@@ -1249,7 +1249,7 @@ def test_it_looks_for_another_way_after_four_times_back_and_gives_up_after_ten(n
 
     called, told, back, ways, learnt = [], [], Back(), [round_it], []
     doors = SimpleNamespace(where=lambda *_: SimpleNamespace(in_a_door=False), too_late=False, wedged=True, clear=False, turns=True, free_on=None, run_up=0.0,
-                            turns_round_in=None, start_again=lambda not_stuck: learnt.append(not not_stuck), width_left=0.7,
+                            turns_round_in=None, looks_beside=lambda: False, start_again=lambda not_stuck: learnt.append(not not_stuck), width_left=0.7,
                             goes_round=lambda _: called.append(times) or bool(ways and ways.pop()), gives_up=lambda _: called.append("up") or True)
     monkeypatch.setattr(node, "way_back", back)
     monkeypatch.setattr(node, "doors", doors)
@@ -1527,6 +1527,16 @@ def test_in_front_of_a_door_without_a_line_it_waits_for_some_looks_and_then_goes
     monkeypatch.setattr(node.way_back, "stands", lambda now, seconds: True)
     node.doors = type("Doors", (), dict(waiting=waiting, inside=inside, faced=looks and ((0.0, 0.0), looks)))()
     assert node._stands_for_good() == leaves
+
+
+@pytest.mark.parametrize("looks", [True, False])
+def test_it_tells_the_way_back_that_it_stands_there_only_to_look(node, monkeypatch, looks):
+    told = {}
+    node.doors = door_path.DoorPath(np.empty((0, 2)), 0.025)
+    monkeypatch.setattr(node.doors, "looks_beside", lambda: looks)
+    monkeypatch.setattr(node.way_back, "ask", lambda *said, **more: told.update(said=said))
+    assert node._go_back(planned(), (1.0, 2.0, 0.0)) is None
+    assert told["said"][-1] is looks
 
 
 def test_nothing_waits_for_good_when_python_tidies_the_old_node_away(tmp_path):
