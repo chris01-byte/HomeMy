@@ -886,7 +886,8 @@ def fahren(wohnung, planer, verzug, rng, von, nach, tuerweg=True, frist=300.0, a
                 strahl = ruhe.add(t, strahl)
                 ruhig = np.stack([LIDAR[0] + strahl * np.cos(winkel), strahl * np.sin(winkel)], axis=1)
                 ruhig = np.vstack([ruhig, stege[1].look(t, rad, ruhig, np.where(SICHT, 1.0, np.nan), WINKEL[0], WINKEL[1] - WINKEL[0], (*LIDAR, 0.0))])
-                frei = schutz.check(bv, bw, ruhig, neben and max(neben, TOR["door_side_margin_min_m"])).allowed
+                neigt_sich = neben is not None and regel.margin(zurueck.going and getattr(zurueck, "turn_to", None) is None).leans(dahinter(rahmen, rad))
+                frei = schutz.check(bv, bw, ruhig, neben and max(neben, TOR["door_side_margin_min_m"]), neigt_sich).allowed
                 wer = "" if frei else "Freigabe"
                 if frei and waechter and (abs(bv) > 0.001 or abs(bw) > 0.001):  # die Haltezonen des L2
                     zone = next((z for z in HALTEZONEN if z.linear[0] <= bv <= z.linear[1] + 1e-6 and z.turning[0] <= bw <= z.turning[1]), HALTEZONEN[-1])

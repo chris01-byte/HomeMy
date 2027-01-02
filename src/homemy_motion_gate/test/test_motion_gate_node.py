@@ -75,6 +75,7 @@ def harness(request):
         "nav": driver.create_publisher(Twist, "/homemy/cmd_vel/nav", 10),
         "ready": driver.create_publisher(Bool, "/homemy/localization/ready", 10),
         "door": driver.create_publisher(Float32, "/homemy/door_path/side_margin", 10),
+        "leans": driver.create_publisher(Bool, "/homemy/door_path/leans", 10),
         "leads": driver.create_publisher(Bool, "/homemy/door_path/leads", 10),
         "steers": driver.create_publisher(Bool, "/table_approach/steers", 5),
         "drive": driver.create_publisher(String, "/homemy/drivebase/state_json", 10),
@@ -101,7 +102,7 @@ def harness(request):
     driver.create_service(Trigger, "/pmu/motion_stop_now", cut)
     h.for_the_wheels = driver.create_service(Trigger, "/pmu/drive_stop_now", cut_the_wheels)
     h.pubs = pubs
-    h.mission, h.posts, h.door, h.leads = False, [], None, None        # posts: (x, y) in base_link
+    h.mission, h.posts, h.door, h.leads, h.leans = False, [], None, None, None             # posts: (x, y) in base_link
     h.wall_at = None
     h.wheels, h.strut = None, []                        # m that they have rolled ahead, None: nobody says; beams that a strut hides, degrees
     h.silent, h.sees, h.link, h.sure, h.steers = False, True, None, True, False
@@ -115,6 +116,8 @@ def harness(request):
             pubs["steers"].publish(Bool(data=True))
         if h.door is not None:
             pubs["door"].publish(Float32(data=h.door))
+        if h.leans is not None:
+            pubs["leans"].publish(Bool(data=h.leans))
         if h.leads is not None:
             pubs["leads"].publish(Bool(data=h.leads))
         pubs["lifecycle"].publish(String(data="READY"))
@@ -326,6 +329,18 @@ def test_the_smaller_margin_beside_a_door_counts_only_slowly_only_in_a_mission_a
     harness.door, harness.mission = 0.01, False         # with the controller the usual margin counts
     harness.run(1.0)
     assert harness.out[-1] == (0.0, 0.0) and harness.status[-1]["mode"] == "mapping"
+
+
+def test_where_door_path_says_that_it_leans_the_side_margin_holds_although_nothing_comes_closer(harness):
+    harness.posts = [(x, -0.322) for x in (-0.05, -0.045, -0.04)]           # 12 mm beside the right arm, and so it stays straight on
+    harness.mission, harness.command, harness.door = True, (0.05, 0.0), 0.0135
+    for leans, goes in ((None, True), (True, False), (False, True)):
+        harness.leans = leans
+        harness.run(1.2)
+        assert (harness.out[-1] == pytest.approx((0.05, 0.0))) is goes, leans
+    harness.leans, harness.command = True, (-0.05, 0.0)
+    harness.run(1.2)
+    assert harness.out[-1] == pytest.approx((-0.05, 0.0))
 
 
 @pytest.mark.parametrize("wheels", [True, False])

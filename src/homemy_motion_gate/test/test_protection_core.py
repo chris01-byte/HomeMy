@@ -201,6 +201,17 @@ def test_between_the_posts_it_may_straighten_up_but_not_turn_into_them():
     assert not guard.check(0.0, 0.20, posts, 0.005).allowed
 
 
+def test_where_it_will_lean_that_much_has_to_be_free_before_it_drives_on():
+    """15 degrees askew between the posts an arm was 12 mm from the edge of the leaf, and along that edge it came no closer. So the gate let the robot go on,
+    the one drive wheel left the threshold before the other, and it leaned by 13 mm into the leaf (long drive "andere_wohnung", GitHub, 2027-01-02)."""
+
+    guard, edge = in_a_door(), np.array([(-0.04, -0.310 - 0.012), (-0.045, -0.310 - 0.012), (-0.05, -0.310 - 0.012)])
+    assert guard.check(0.05, 0.0, edge, 0.0135).allowed                     # no closer than it is now
+    assert not guard.check(0.05, 0.0, edge, 0.0135, leans=True).allowed
+    assert guard.check(-0.05, 0.0, edge, 0.0135, leans=True).allowed        # it can always go back
+    assert guard.check(0.05, 0.0, edge - (0.0, 0.003), 0.0135, leans=True).allowed
+
+
 def test_the_side_margin_never_exceeds_the_margin():
     for bad in (0.0, -0.01, 0.031, math.nan):
         with pytest.raises(ValueError):

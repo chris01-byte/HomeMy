@@ -173,8 +173,10 @@ class FootprintGuard:
             y = np.zeros_like(t)
         return np.stack((x, y, yaw), axis=1)
 
-    def check(self, v: float, w: float, points: np.ndarray, side_margin_m: Optional[float] = None) -> ProtectionResult:
-        """side_margin_m: less than ``margin_m`` is enough beside the robot, as in a door that has just been measured."""
+    def check(self, v: float, w: float, points: np.ndarray, side_margin_m: Optional[float] = None, leans: bool = False) -> ProtectionResult:
+        """side_margin_m: less than ``margin_m`` is enough beside the robot, as in a door that has just been measured. leans: driving on, the robot
+        will lean to the side by as much as that, so it has to be free before, and whether a point comes closer on the way does not matter. Along
+        the edge of a door leaf an arm stayed 12 mm from it all the way, until the one wheel left the threshold and the robot leaned by 13."""
 
         beside = None
         if side_margin_m is not None:
@@ -212,7 +214,7 @@ class FootprintGuard:
             )
             distance = self.outline.signed_distance(local)
             too_close = distance < self.margin_m if beside is None else beside.signed_distance(local) < 0.0
-            closing = too_close & (distance < distance_now - 1e-4)
+            closing = too_close & ((distance < distance_now - 1e-4) | (leans and v > 0.0))
             if closing.sum() >= self.min_points:
                 return ProtectionResult(False, nearest, "obstacle")
         return ProtectionResult(True, nearest, "clear")

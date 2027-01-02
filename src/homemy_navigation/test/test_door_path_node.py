@@ -87,7 +87,7 @@ def planned() -> Path:
     return path
 
 
-def stand(node, x, y, wheels=None) -> None:
+def stand(node, x, y, wheels=None, yaw=0.0) -> None:
     """The localization puts the robot at x, y on the map. wheels: where its odometry says it is, if that is not the same."""
 
     wheels = wheels or (x, y)
@@ -95,7 +95,9 @@ def stand(node, x, y, wheels=None) -> None:
                                   ("base_link", "lidar_link", LIDAR_X, 0.0)):
         t = TransformStamped()
         t.header.frame_id, t.child_frame_id = parent, child
-        t.transform.translation.x, t.transform.translation.y, t.transform.rotation.w = dx, dy, 1.0
+        turn = yaw if child == "base_link" else 0.0
+        t.transform.translation.x, t.transform.translation.y = dx, dy
+        t.transform.rotation.z, t.transform.rotation.w = math.sin(turn / 2.0), math.cos(turn / 2.0)
         node.tf.set_transform_static(t, "test")
 
 
@@ -433,9 +435,10 @@ def test_what_only_the_l2_sees_moves_the_way_to_the_door(node, height, age, coun
 
 
 def test_it_tells_the_motion_gate_how_little_room_is_enough_and_falls_silent_again(node):
-    told, leads = [], []
+    told, leads, leans = [], [], []
     node.side_pub.publish = lambda message: told.append(round(message.data, 4))
     node.leads_pub.publish = lambda message: leads.append(message.data)
+    node.leans_pub.publish = lambda message: leans.append(message.data)
     node._tell()                                        # nothing known yet
     assert leads == []                                  # started anew in the middle of a door it says nothing before its first answer
     node.map = grid(half=0.33)
@@ -448,13 +451,16 @@ def test_it_tells_the_motion_gate_how_little_room_is_enough_and_falls_silent_aga
     assert told == [] and leads == [False]              # still 1 m away
     stand(node, DOOR_X - 0.2, DOOR_Y + OFF)
     node._tell()
-    assert told == [0.005] and leads == [False, True]
+    assert told == [0.005] and leads == [False, True] and leans == [False]
+    stand(node, DOOR_X + 0.05, DOOR_Y + OFF, yaw=math.radians(6.0))         # one wheel leaves the threshold before the other
+    node._tell()
+    assert told == [0.005, 0.0135] and leads == [False, True, True] and leans == [False, True]
     node.holds = *node.holds[:3], node.holds[3] - Duration(seconds=3)       # the tree has stopped asking
     node._tell()
-    assert told == [0.005] and leads == [False, True, False]
+    assert len(told) == len(leans) == 2 and leads == [False, True, True, False]
     node.at_work = True                                 # it cannot finish an answer: the motion gate shall stop the robot
     node._tell()
-    assert told == [0.005] and leads == [False, True, False]
+    assert len(told) == len(leans) == 2 and leads == [False, True, True, False]
 
 
 def test_on_its_way_back_it_may_come_as_close_again_as_it_was_let_on_its_way_there(node):
@@ -464,7 +470,7 @@ def test_on_its_way_back_it_may_come_as_close_again_as_it_was_let_on_its_way_the
     node.side_pub.publish = lambda message: told.append(round(message.data, 3))
 
     def tells(x, back):
-        margin = SimpleNamespace(back=back, limits=Limits(), at=lambda robot: 0.01 if robot[0] < 2.30 else 0.03 if back else None)
+        margin = SimpleNamespace(back=back, limits=Limits(), at=lambda robot: 0.01 if robot[0] < 2.30 else 0.03 if back else None, leans=lambda robot: False)
         stand(node, x, DOOR_Y)
         node.holds = margin, (0.0, 0.0, 0.0), back, node.get_clock().now()
         told.clear()

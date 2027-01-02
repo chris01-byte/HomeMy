@@ -727,6 +727,33 @@ def test_between_the_posts_it_turns_straight_and_comes_back_to_the_line_behind_t
     assert abs(path[np.abs(path[:, 0] - WALL_X - 0.80).argmin(), 1] - 1.0) < 0.003                 # and behind the door back on it
 
 
+@pytest.mark.parametrize("along, askew, held, squares", [
+    (0.07, -8.0, 1.0, True), (0.07, 8.0, 2.0, True), (0.07, -8.0, 0.0, False),               # only where the motion gate held it
+    (0.07, -0.8, 1.0, False), (-0.12, -8.0, 1.0, False), (0.16, -8.0, 1.0, False)])           # and only for its lean
+def test_held_for_its_lean_it_turns_straight_on_the_spot_and_goes_straight_on(along, askew, held, squares):
+    """8 degrees askew on the threshold of a bathroom door it was held, went back and came again three times, just as askew, until the order failed
+    (calculated drive, home 40, 2027-01-02)."""
+
+    doors, scan = narrow_door()
+    doors.set_path(STRAIGHT)
+    for at in (1.0, 1.2):
+        doors.look((at, 1.0), scan)
+        doors.result((at, 1.0, 0.0), scan)
+    [p], x = doors.passages, WALL_X - 0.05
+    robot = (x + along, 1.007, math.radians(askew))
+    doors.stood_for = held
+    path = doors.result(robot, scan)
+    assert p.squares is squares and (not squares or doors.turns_first(path, robot))
+    if squares:
+        ahead = path[(path[:, 0] > robot[0]) & (path[:, 0] < x + 0.24)]
+        assert np.abs(ahead[:, 1] - 1.007).max() < 0.003                        # from where it stands along the axis, not back to the line yet
+        doors.stood_for, robot = 0.0, (robot[0] + 0.03, 1.007, 0.02)            # straight now, and it rolls
+        path = doors.result(robot, scan)
+        assert p.squares and not doors.turns_first(path, robot)
+        doors.result((x + 0.26, 1.007, 0.0), scan)                              # its arms are out
+        assert not p.squares
+
+
 def test_in_front_of_the_posts_it_is_back_on_the_line_when_its_arms_come_between_them():
     scan = scan_of(WALL_X, 1.0, width=NARROW, noise=0.002)
     doors = DoorPath(wall(WALL_X, 1.0, width=0.65), HALF_CELL)
@@ -746,9 +773,26 @@ def test_askew_where_its_wheels_leave_a_threshold_it_keeps_as_far_from_the_posts
     wall (whole software, GitHub, 2027-01-01)."""
 
     door = Door(0.0, 0.0, 0.0, width, True)
-    says = Margin(((door, Lane(door), -0.80, 0.67, 0.10),), False, False, Limits())
-    assert says.in_a_door((along, 0.0, math.radians(askew))) == pytest.approx(margin, abs=1e-4)
-    assert replace(says, back=True).in_a_door((along, 0.0, math.radians(askew))) == pytest.approx(0.005 if width < 0.70 else 0.010)
+    says, robot = Margin(((door, Lane(door), -0.80, 0.67, 0.10),), False, False, Limits()), (along, 0.0, math.radians(askew))
+    assert says.in_a_door(robot) == pytest.approx(margin, abs=1e-4)
+    assert says.leans(robot) == (margin not in (0.005, 0.010))              # that much has to be free before it drives on
+    assert not replace(says, even=(door,)).leans(robot)                     # but not where its wheels have felt no threshold
+    assert replace(says, back=True).in_a_door(robot) == pytest.approx(0.005 if width < 0.70 else 0.010) and not replace(says, back=True).leans(robot)
+
+
+@pytest.mark.parametrize("sill", [True, False])
+def test_it_leans_in_every_door_until_its_wheels_have_felt_that_there_is_no_threshold(sill):
+    doors, scan = narrow_door()
+    doors.set_path(STRAIGHT)
+    for _ in range(3):
+        doors.look((1.2, 1.0), scan)
+        doors.result((1.2, 1.0, 0.0), scan)
+    [p], doors.feels = doors.passages, True
+    leaves = (*map(float, p.seen.world(p.far() - 0.02, 0.0)), p.seen.yaw + math.radians(6.0))
+    assert doors.margin().leans(leaves)                                     # nobody knows it yet
+    behind = (*map(float, p.seen.world(p.far() + 0.10, 0.0)), p.seen.yaw)
+    doors.feel(behind, [(*map(float, p.seen.world(0.05, side)), p.seen.yaw) for side in (0.2, -0.2)] if sill else [])
+    assert doors.margin().leans(leaves) is sill
 
 
 def test_the_way_to_the_door_keeps_off_the_corner_of_a_bed():

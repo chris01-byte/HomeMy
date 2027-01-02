@@ -1501,6 +1501,20 @@ def turn_straight(path: np.ndarray, lane: Lane, robot, after: float, depth: floa
     return p
 
 
+def straight_on(path: np.ndarray, lane: Lane, robot, after: float, depth: float, limits: Limits) -> np.ndarray:
+    """The same path, but from where the robot is it leads on along the axis of the door until the arms have left the posts, and then back to the lane."""
+
+    along, across = map(float, lane.door.local([robot[:2]])[0])
+    p, out = np.array(path, dtype=float), depth + limits.arms[1]
+    to = lane.door.local(p)[:, 0]
+    for i in range(int(np.hypot(p[:, 0] - robot[0], p[:, 1] - robot[1]).argmin()), len(p)):
+        if not along - limits.step <= to[i] < after:
+            break
+        u = min(1.0, max(0.0, (to[i] - out) / max(0.10, min(limits.ease, after - out))))
+        p[i] = lane.door.world(to[i], across + (float(lane.across(to[i])) - across) * u * u * (3.0 - 2.0 * u))
+    return p
+
+
 SETTLES = 0.10           # m before its arms come between the posts: from there on it does not come back to the line any more, for that it would turn askew
 LEANS_ALL = math.radians(2.5)       # from so much askew on it leans that far: its one wheel is off the threshold when the other begins to go down
 STRAIGHTENS, STRAIGHT_BY = 0.07, 0.07      # m: so gently it turns straight between them, at the latest so far behind the front of the wall
@@ -1673,6 +1687,7 @@ class Passage:
     glanced: int = 0                    # the same, also from beside it, where a post may hide the handle
     holds: bool = False                 # the robot stands in front of it and turns towards it, so that the L2 can look ...
     place: Optional[float] = None       # ... so far from the wall, < 0: there it has the most room to turn
+    squares: bool = False               # the motion gate held it for its lean: it turns straight there, and goes straight on (DoorPath._squares_up)
     real: bool = True                   # else it is a gap between furniture, and there the usual 3 cm hold (DoorPath.is_a_door)
 
     def far(self) -> float:
@@ -2544,6 +2559,7 @@ class Margin:
     #                                     than it has already been; with the usual margin it was wedged in at 31 degrees (simulation, 2026-12-24)
     limits: Limits
     way: Optional[np.ndarray] = None    # the rest of a way of its own (DoorPath.way)
+    even: Tuple[Door, ...] = ()         # those of the doors that have no threshold, as its wheels have felt: nothing leans it there
 
     def on_its_way(self, robot) -> Optional[float]:
         """``Limits.own_way`` while the robot is on a way of its own, None everywhere else, or if that is what holds anyway."""
@@ -2555,8 +2571,17 @@ class Margin:
         k = int((off + 0.10 * turned).argmin())
         return self.limits.own_way if off[k] < 0.045 and turned[k] < math.radians(14.0) else None
 
+    def leans(self, robot) -> bool:
+        """It is about to leave a threshold askew, or may be, and will lean: what ``in_a_door`` says then has to be free before it drives on."""
+
+        return self._beside(robot)[1]
+
     def in_a_door(self, robot) -> Optional[float]:
         """Only on the measured line through a narrow door, None everywhere else. The motion gate decides whether it follows."""
+
+        return self._beside(robot)[0]
+
+    def _beside(self, robot) -> Tuple[Optional[float], bool]:
 
         for seen, lane, begins, ends, deep in self.doors:
             along, across = lane.door.local([robot[:2]])[0]
@@ -2572,9 +2597,9 @@ class Margin:
             if begins < along < ends and min(0.0, aside) - room < across < max(0.0, aside) + room and straight:
                 margin = self.limits.side_tight if seen.width < self.limits.tight else self.limits.side
                 # Askew, one drive wheel leaves a threshold before the other, and the robot leans to the side on which its arms swing out.
-                leaves = -0.05 < along - deep < 0.03 and not self.back
-                return max(margin, self.limits.leans * min(1.0, abs(turned) / LEANS_ALL)) if leaves else margin
-        return None
+                leans = self.limits.leans * min(1.0, abs(turned) / LEANS_ALL) if -0.05 < along - deep < 0.03 and not self.back else 0.0
+                return max(margin, leans), leans > margin and seen not in self.even
+        return None, False
 
     def at(self, robot) -> Optional[float]:
         """What the motion gate and the L2 are told: ``in_a_door``, or the full 3 cm while the robot manoeuvres at 0.05 m/s at most.
@@ -3195,7 +3220,13 @@ class DoorPath:
                 # posts, its latch stayed closed, and the robot could not go back to look again from in front of the door: a
                 # post seen in the wrong place for a moment kept it there until the mission gave up (simulation, 2026-12-24).
                 doors.append((p.seen, Lane(p.seen), ARMS_IN, 0.30, p.far()))
-        return Margin(tuple(doors), self.creeps, back, self.limits, self._its_way())
+        return Margin(tuple(doors), self.creeps, back, self.limits, self._its_way(), tuple(p.seen for p in self.passages if p.seen is not None and self._is_even(p)))
+
+    def _is_even(self, p: Passage) -> bool:
+        """Its drive wheels have come through this door, whichever way, and felt no threshold."""
+
+        felt = [edges for edges in (self._edges(p, False), self._edges(p, True)) if edges is not None] if self.feels else []
+        return bool(felt) and not any(felt)
 
     def _its_way(self) -> Optional[np.ndarray]:
         """The way of its own on which it is, or has just been. In the middle of a gap it was lost for the noise of one scan, the usual 3 cm held
@@ -3382,6 +3413,8 @@ class DoorPath:
         if self.things is None or len(path) < 3 or self.over:
             return False
         things, robot = self.things[0], self.things[1] if robot is None else robot
+        if any(p.squares for p in self.passages if not p.passed):
+            return abs(self._asks_to_turn(path, robot)) > AIMS_FROM
         if not AIMS_FROM < abs(turn := self._asks_to_turn(path, robot)) <= STAGE or self._at_a_threshold(robot)[0]:       # there the casters do not turn
             return False
         bend = things.parts(np.vstack([driven(path, robot, 0.08), driven(path, robot, 0.06, as_it_begins=True)])).min()
@@ -4331,7 +4364,11 @@ class DoorPath:
             if anew is not self.last:
                 self.last = self.made = anew
         for p in near:
-            if self.last is not None and not self.waiting and self._turns_straight(p, robot):
+            on = self.last is not None and not self.waiting
+            p.squares = on and self._squares_up(p, robot)
+            if p.squares:
+                self.last = self.made = straight_on(self.last, p.used, robot, p.after, p.far(), self.limits)
+            elif on and self._turns_straight(p, robot):
                 self.last = self.made = turn_straight(self.last, p.used, robot, p.after, p.far(), self.limits)
         self.precise = any(p.exact(self.limits) for p in near)
         inside = [(p, p.used.door.local([robot[:2]])[0]) for p in near if p.exact(self.limits) and p.fitted]
@@ -4530,6 +4567,22 @@ class DoorPath:
         along, across = p.used.door.local([robot[:2]])[0] if p.fitted and p.used is not None else (math.inf, 0.0)
         return bool(len(robot) > 2 and p.exact(self.limits) and self.limits.arms[0] - SETTLES < along < min(self.limits.over_from, p.far() + self.limits.arms[1])
                     and p.used.course is None and abs(across) < 0.08 and abs(math.remainder(robot[2] - p.used.door.yaw, 2.0 * math.pi)) < self.limits.askew)
+
+    def _squares_up(self, p: Passage, robot) -> bool:
+        """The motion gate held it between the posts, for askew it would lean when one wheel leaves the threshold (``Margin.leans``). It turns straight on
+        the spot, and then goes straight on until its arms are out.
+
+        It went back and came again three times instead, just as askew, until the order failed (calculated drive, home 40, 2027-01-02). On the spot both
+        wheels come to stand level on the threshold, and the casters are still in front of the wall, where they may turn. Only where it was held: whoever
+        gets through as he is stays nearer to the middle without it."""
+
+        if len(robot) < 3 or not p.fitted or p.used is None or not p.exact(self.limits):
+            return False
+        along, across = map(float, p.used.door.local([robot[:2]])[0])
+        askew = abs(math.remainder(robot[2] - p.used.door.yaw, 2.0 * math.pi))
+        if not ARMS_IN < along < p.far() + self.limits.arms[1] or abs(across) > 0.05 or askew > self.limits.askew:
+            return False
+        return p.squares or self.stood_for >= 1.0 and askew > AIMS_FROM and self.margin().leans(robot)
 
     def _over_the_threshold(self, p: Passage, robot) -> np.ndarray:
         """Straight on until the casters are about to leave it, and then as the last path, which begins to move over only there.

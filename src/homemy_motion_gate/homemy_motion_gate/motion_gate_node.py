@@ -143,6 +143,7 @@ class MotionGateNode(Node):
         declare("protection_neighbours", 6)         # ... and of so many beams on each side
         declare("protection_neighbours_apart_m", 0.010)
         declare("door_side_margin_topic", "/homemy/door_path/side_margin")
+        declare("door_leans_topic", "/homemy/door_path/leans")
         declare("door_side_margin_min_m", 0.03)
         declare("door_side_margin_max_linear_mps", 0.05)
         declare("door_side_margin_timeout_s", 0.5)
@@ -206,6 +207,7 @@ class MotionGateNode(Node):
         if not 0.0 < self.door_side_min <= self.guard.margin_m:
             raise ValueError("door_side_margin_min_m must be positive and not above protection_margin_m")
         self.door_side: Optional[Stamped] = None
+        self.door_leans: Optional[Stamped] = None       # driving on, the robot will lean by as much as door_side
         self.base_frame = str(value("base_frame"))
         self.inputs = GateInputs()
         self.drive_events: dict = {}            # when what happened to the motors, as the drive reports it, None: nothing so far
@@ -258,6 +260,7 @@ class MotionGateNode(Node):
         )
         self.create_subscription(Bool, str(value("steers_by_edge_topic")), self._setter("steers_by_edge"), 10)
         self.create_subscription(Float32, str(value("door_side_margin_topic")), self._on_door_side, 10)
+        self.create_subscription(Bool, str(value("door_leans_topic")), self._on_door_leans, 10)
         self.create_subscription(Bool, str(value("door_path_leads_topic")), self._setter("door_path_leads"), 10)
         self.create_subscription(Odometry, str(value("odom_topic")), self._on_odom, QoSProfile(depth=50, reliability=ReliabilityPolicy.BEST_EFFORT))
         self.create_subscription(PoseStamped, str(value("real_way_topic")), self._on_real_way, 5)
@@ -391,6 +394,9 @@ class MotionGateNode(Node):
     def _on_door_side(self, message: Float32) -> None:
         self.door_side = Stamped(float(message.data), self._now())
 
+    def _on_door_leans(self, message: Bool) -> None:
+        self.door_leans = Stamped(bool(message.data), self._now())
+
     def _side_margin(self, v: float) -> Optional[float]:
         """The smaller margin beside the robot in a measured narrow door, None: the usual one all round.
 
@@ -455,7 +461,8 @@ class MotionGateNode(Node):
         self.wheels.append((stamp.sec + 1e-9 * stamp.nanosec, p.x, p.y, 2.0 * math.atan2(q.z, q.w)))
 
     def _protection(self, v: float, w: float):
-        result = self.guard.check(v, w, self.points, self._side_margin(v))
+        leans = fresh(self.door_leans, self._now(), self.door_side_timeout) and self.door_leans.value
+        result = self.guard.check(v, w, self.points, self._side_margin(v), leans)
         return result.allowed, result.reason
 
     def _tick(self) -> None:
