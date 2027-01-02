@@ -17,14 +17,14 @@ def run(charging, seconds, battery, start=0.0, **how):
 
 def test_charges_until_the_voltage_has_been_there_for_a_minute():
     charging = Charging()
-    time, pulses = run(charging, 3600, Battery(40.9, True, 80.0))
+    time, pulses = run(charging, 3600, Battery(40.9, True, 80.0, 21.0))
     assert not charging.hold and not pulses and charging.problem is None
-    time, _ = run(charging, 50, Battery(41.35, True, 94.0), time)
+    time, _ = run(charging, 50, Battery(41.35, True, 94.0, 21.0), time)
     assert not charging.hold
-    time, _ = run(charging, 5, Battery(41.2, True, 94.0), time)             # a short dip: the minute begins anew
-    time, _ = run(charging, 50, Battery(41.35, True, 94.0), time)
+    time, _ = run(charging, 5, Battery(41.2, True, 94.0, 21.0), time)             # a short dip: the minute begins anew
+    time, _ = run(charging, 50, Battery(41.35, True, 94.0, 21.0), time)
     assert not charging.hold
-    time, pulses = run(charging, 15, Battery(41.35, True, 95.0), time)
+    time, pulses = run(charging, 15, Battery(41.35, True, 95.0, 21.0), time)
     assert charging.hold and not pulses
 
 
@@ -48,13 +48,13 @@ def test_without_a_percentage_the_voltage_at_rest_counts():
     assert not charging.hold
 
 
-@pytest.mark.parametrize("celsius, word", [(-1.0, "zu kalt"), (46.0, "zu warm")])
+@pytest.mark.parametrize("celsius, word", [(1.0, "zu kalt"), (44.0, "zu warm")])
 def test_holds_outside_zero_to_45_degrees(celsius, word):
     charging = Charging()
     charging.step(0.0, Battery(40.0, True, 70.0, 20.0))
     charging.step(1.0, Battery(40.0, True, 70.0, celsius))
     assert charging.hold and word in charging.problem
-    back = 1.0 if celsius < 0 else 44.0
+    back = 3.0 if celsius < 10 else 42.0
     charging.step(2.0, Battery(40.0, False, 70.0, back))
     assert charging.hold                                                    # not to and fro at the limit
     charging.step(3.0, Battery(40.0, False, 70.0, 20.0))
@@ -68,13 +68,37 @@ def test_a_sensor_that_says_nothing_does_not_stop_it():
     assert not charging.hold
 
 
+def test_the_second_sensor_is_missed():
+    charging = Charging()
+    time, _ = run(charging, 60, Battery(40.0, True, 70.0))
+    assert charging.problem is None
+    time, _ = run(charging, 5, Battery(40.0, True, 70.0), time)
+    assert "zweite Temperaturfühler" in charging.problem and not charging.hold and not charging.stop
+    charging.step(time, Battery(40.0, True, 70.0, 21.0))
+    assert charging.problem is None
+
+
+@pytest.mark.parametrize("why", ["full", "warm"])
+def test_a_relay_that_sticks(why):
+    """HOLD has to end the charging. Nobody else would notice before it matters."""
+    charging, battery = Charging(), Battery(41.4 if why == "full" else 40.0, True, 80.0, 21.0 if why == "full" else 44.0)
+    time, _ = run(charging, 62 if why == "full" else 2, battery)
+    assert charging.hold and not charging.stop
+    time, _ = run(charging, 14, battery, time)
+    assert not charging.stop                                                # the current may take a moment
+    run(charging, 4, battery, time)
+    assert charging.stop and "nicht abschalten" in charging.problem
+    charging.gone()
+    assert not charging.stop and not charging.hold
+
+
 def test_nothing_flows():
     charging = Charging()
-    time, pulses = run(charging, 15, Battery(38.0, False, 60.0))
+    time, pulses = run(charging, 15, Battery(38.0, False, 60.0, 21.0))
     assert charging.problem is None and not pulses
-    time, pulses = run(charging, 595, Battery(38.0, False, 60.0), time)
+    time, pulses = run(charging, 595, Battery(38.0, False, 60.0, 21.0), time)
     assert "kein Strom" in charging.problem and pulses == 2 and not charging.hold
-    run(charging, 2, Battery(38.2, True, 60.0), time)
+    run(charging, 2, Battery(38.2, True, 60.0, 21.0), time)
     assert charging.problem is None
 
 

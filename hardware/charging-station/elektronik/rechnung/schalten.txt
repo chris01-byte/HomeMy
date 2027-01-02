@@ -1,3 +1,12 @@
-Netz +, Programm schaltet: vor dem Einschalten höchstens 0.01 V am Kontakt; ein: 90 % nach 5 ms, Spitze 5.1 A, Transistor 0.30 J, höchstens 107 W; aus: unter 0,1 A nach 12 ms, Transistor 0.19 J
-Netz +, Erkennung fällt weg, Programm hängt (dazu 10 ms Filter): vor dem Einschalten höchstens 0.01 V am Kontakt; ein: 90 % nach 5 ms, Spitze 5.1 A, Transistor 0.30 J, höchstens 107 W; aus: unter 0,1 A nach 12 ms, Transistor 0.19 J
-Akku +, Programm schaltet: vor dem Einschalten höchstens 0.55 V am Kontakt; ein: 90 % nach 3 ms, Spitze 11.0 A, Transistor 0.03 J, höchstens 31 W; aus: unter 0,1 A nach 2 ms, Transistor 0.00 J
+== Weich ein und aus ==
+Netz +, Programm schaltet: vor dem Einschalten höchstens 0.12 V; ein: 90 % nach 5 ms, Spitze 5.2 A, Transistor 0.29 J, höchstens 102 W; aus: unter 0,1 A nach 12 ms, Transistor 0.17 J
+Netz +, Erkennung fällt weg, Programm hängt (C11 eingerechnet): vor dem Einschalten höchstens 0.12 V; ein: 90 % nach 5 ms, Spitze 5.2 A, Transistor 0.29 J, höchstens 102 W; aus: unter 0,1 A nach 25 ms, Transistor 0.18 J
+Akku +, Programm schaltet: vor dem Einschalten höchstens 0.38 V; ein: 90 % nach 3 ms, Spitze 11.1 A, Transistor 0.03 J, höchstens 31 W; aus: unter 0,1 A nach 2 ms, Transistor 0.00 J
+
+== Selbstprüfung: Das Relais schließt auf den leeren Wandler, Q1 soll gesperrt sein ==
+ohne R31, Pause 30 ms (erste Fassung): S_Q davor 24.48 V, durch K1 höchstens 124.8 A (erlaubt 15 A), am Kontakt danach 0.01 V (das Programm erlaubt 5 V)
+mit R31, Pause 30 ms: S_Q davor 2.47 V, durch K1 höchstens 1.4 A (erlaubt 15 A), am Kontakt danach 0.01 V (das Programm erlaubt 5 V)
+mit R31, Pause 100 ms (jetzt): S_Q davor 0.00 V, durch K1 höchstens 0.0 A (erlaubt 15 A), am Kontakt danach 0.00 V (das Programm erlaubt 5 V)
+
+== Kurzschluss am Kontakt Netz + ==
+geschaltet wird auf einen Kurzschluss von 50 mOhm: 12.5 A, das Netzteil bricht auf 8.3 V ein, in Q1 87 W; nach 60 ms schaltet das Programm ab, bis dahin 8.2 J. Der Pico behält 20.3 V (nötig 6,5 V). Setzt das Netzteil danach länger aus, geht er aus; sein Zähler steht im Flash

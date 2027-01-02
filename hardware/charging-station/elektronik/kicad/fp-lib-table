@@ -1,0 +1,4 @@
+(fp_lib_table
+  (version 7)
+  (lib (name "homemy")(type "KiCad")(uri "${KIPRJMOD}/homemy.pretty")(options "")(descr "Eigene Fassungen, angelegt von kicad_platine.py"))
+)

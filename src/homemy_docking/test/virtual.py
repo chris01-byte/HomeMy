@@ -7,10 +7,11 @@ import numpy as np
 
 from homemy_docking.docking import Now
 from homemy_docking.notch import points_of
-from homemy_docking.station import CORNERS, DOCKED, FRONT, SCANNER, ahead, seen_from, then, turn
+from homemy_docking.station import AXLE, BACK, CORNERS, DOCKED, SCANNER, ahead, seen_from, then, turn
 
 BEAMS = 2160
 WALL = -0.100
+STRUTS = (73, 76), (127, 138), (157, 160)           # degrees to both sides of straight ahead: here the base hides what is behind it (CAD)
 STATION = [(CORNERS[i], CORNERS[i + 1]) for i in range(4)] + [(np.array([WALL, -0.2]), CORNERS[0]), (CORNERS[-1], np.array([WALL, 0.2]))]
 
 
@@ -40,6 +41,8 @@ def scan(things, robot, rng, noise=0.005, nearer=0.0, lost=0.03):
         best = np.where((t > 0.03) & (s >= 0) & (s <= 1) & (t < best), t, best)
     best = best + rng.normal(0.0, noise, BEAMS) - nearer
     best[rng.random(BEAMS) < lost] = np.inf
+    for a, b in STRUTS:
+        best[(np.abs(np.degrees(angles)) > a) & (np.abs(np.degrees(angles)) < b)] = np.inf
     return best, angles[0], 2 * math.pi / BEAMS
 
 
@@ -50,19 +53,24 @@ class Virtual:
         self.true, self.rng, self.nearer, self.works = robot, rng, nearer, works
         self.things = things if things is not None else room()
         self.odom = (rng.uniform(-3, 3), rng.uniform(-3, 3), rng.uniform(-3, 3))
-        self.uneven, self.slow = rng.normal(0, 0.005), 1 + rng.normal(0, 0.01)
+        self.uneven, self.slow, self.turns = rng.normal(0, 0.005), 1 + rng.normal(0, 0.01), 1 + rng.normal(0, 0.006)
         self.time, self.speed, self.waiting, self.target = 100.0, [0.0, 0.0], deque(), (0.0, 0.0)
         self.lag = lag                                              # s from a command until the wheels begin with it
         self.contact, self.supplied, self.stop, self.blocked, self.held = None, False, False, False, ""
         self.with_pmu, self.charges_since, self.locked, self.off_since = True, None, False, None
         self.hardest = 0.0                                          # m, how far the springs were pressed
+        # When it changes its direction the casters swing round within some 4 cm and turn it a little. The wheels do not notice
+        self.casters, self.swung, self.kick = 1.0, 0.04, 0.0
+        self.backwards, self.fastest_back = 0.0, 0.0                # m and m/s: how far and how fast it has gone back
+        self.free = None                                            # what the L2 says about the place in front of the station
 
-    def nose(self):
-        return ahead(self.true, FRONT)
+    def tail(self):
+        """Its contacts in the frame of the station."""
+        return ahead(self.true, BACK)
 
     def on_the_contacts(self):
-        x, y, a = self.nose()
-        return x < 0.014 and abs(y) < 0.042 and abs(turn(a - math.pi)) < math.radians(5)
+        x, y, a = self.tail()
+        return x < 0.014 and abs(y) < 0.042 and abs(turn(a)) < math.radians(5)
 
     def step(self, command, dt=0.05):
         self.waiting.append((self.time + self.lag, command))
@@ -72,16 +80,21 @@ class Virtual:
             self.speed[i] += max(-most, min(most, self.target[i] - self.speed[i]))
         v, w = (0.0, 0.0) if self.blocked or self.locked else self.speed
         before = self.true
-        ahead_of_axle = then(before, (0.0906, 0.0, 0.0))
-        moved = then(ahead_of_axle, (v * dt, 0.0, w * dt + v * dt * self.uneven / 0.4))
-        true = then(moved, (-0.0906, 0.0, 0.0))
-        if ahead(true, FRONT)[0] < -0.012 and v > 0:                # the box of the station: no further
-            true = before
-        step = seen_from(before, true)
+        if v and math.copysign(1.0, v) != self.casters:
+            self.casters, self.swung, self.kick = math.copysign(1.0, v), 0.0, self.rng.uniform(-1, 1) * math.radians(1.5)
+        swings = min(abs(v) * dt, 0.04 - self.swung)
+        self.swung += swings
+        moved = then(then(before, (AXLE, 0.0, 0.0)), (v * dt, 0.0, w * dt + v * dt * self.uneven / 0.4))
+        rolled = then(moved, (-AXLE, 0.0, 0.0))                     # what the wheels tell
+        true = then(then(moved, (0.0, 0.0, self.kick * swings / 0.04)), (-AXLE, 0.0, 0.0))
+        if ahead(true, BACK)[0] < -0.012 and v < 0:                 # the box of the station: no further
+            true = rolled = before
+        self.backwards, self.fastest_back = self.backwards + max(0.0, -v * dt), max(self.fastest_back, -v)
+        step = seen_from(before, rolled)
         self.true = true
-        self.odom = then(self.odom, (step[0] * self.slow, step[1], step[2]))
+        self.odom = then(self.odom, (step[0] * self.slow, step[1], step[2] * self.turns))
         self.time += dt
-        x = self.nose()[0]
+        x = self.tail()[0]
         self.hardest = max(self.hardest, 0.016 - x)
         self.contact = (self.contact or self.time) if self.on_the_contacts() else None
         was = self.supplied
@@ -102,7 +115,7 @@ class Virtual:
             self.locked &= self.time - self.off_since < 1.0         # 5 s on the real one
 
     def now(self, **more):
-        return Now(**{"time": self.time, "base": self.odom, "supplied": self.supplied, "held": self.held or ("pmu_not_enabled" if self.locked else ""), **more})
+        return Now(**{"time": self.time, "base": self.odom, "supplied": self.supplied, "held": self.held or ("pmu_not_enabled" if self.locked else ""), "free": self.free, **more})
 
     def scan(self, **more):
         return points_of(*scan(self.things, self.true, self.rng, nearer=self.nearer, **more))
@@ -113,7 +126,7 @@ class Virtual:
 
 
 def start(rng, far=(0.85, 1.15), aside=0.15, askew=5.0):
-    """Where Nav2 leaves it: so far from the contact plane to the middle of the robot."""
+    """Where Nav2 leaves it: so far from the contact plane to the middle of the robot, with its face to the station."""
     return rng.uniform(*far), rng.uniform(-aside, aside), turn(math.pi + math.radians(rng.uniform(-askew, askew)))
 
 

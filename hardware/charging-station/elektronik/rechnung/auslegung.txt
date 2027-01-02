@@ -1,43 +1,70 @@
 == Erkennung ==
-Fenster am Messpunkt: 2.167 V (2.111 bis 2.224), 2.975 V (2.910 bis 3.040)
-  Grad   stark [V]              schwach [V]            Hardware gibt frei
-   -15   3.090 (3.019 bis 3.162)  1.904 (1.845 bis 1.965)    0.0 %
-    -5   2.967 (2.894 bis 3.040)  1.689 (1.643 bis 1.735)   76.5 %
-     0   2.893 (2.821 bis 2.967)  1.609 (1.569 bis 1.650)  100.0 %
-    25   2.491 (2.425 bis 2.556)  1.395 (1.371 bis 1.420)  100.0 %
-    45   2.242 (2.185 bis 2.299)  1.336 (1.316 bis 1.357)  100.0 %
-    50   2.197 (2.142 bis 2.251)  1.328 (1.309 bis 1.348)   98.1 %
-    60   2.124 (2.072 bis 2.175)  1.316 (1.297 bis 1.335)    0.0 %
-Fremder Widerstand an der oberen Fenstergrenze: 40 kOhm, schwach höchstens 1.172 V; der Roboter mindestens 1.309 V. Schwelle im Programm 1,20 V
+Fenster der Hardware am Messpunkt: 1.994 V (1.940 bis 2.049), 3.082 V (3.018 bis 3.147); im Programm enger: 2.05 bis 3.05 V
+  Grad   stark [V]              schwach [V]            Hardware gibt frei   Kennspannung, wie das Programm sie sieht
+   -15   3.074 (3.009 bis 3.139)  1.870 (1.823 bis 1.918)   81.8 %              1.113 bis 1.354 V (erlaubt 1.165 bis 1.305)
+    -5   2.952 (2.887 bis 3.018)  1.673 (1.632 bis 1.714)  100.0 %              1.153 bis 1.321 V (erlaubt 1.165 bis 1.305)
+     0   2.880 (2.817 bis 2.944)  1.599 (1.561 bis 1.636)  100.0 %              1.161 bis 1.310 V (erlaubt 1.165 bis 1.305)
+    25   2.488 (2.430 bis 2.545)  1.395 (1.365 bis 1.425)  100.0 %              1.177 bis 1.295 V (erlaubt 1.165 bis 1.305)
+    45   2.241 (2.189 bis 2.295)  1.337 (1.309 bis 1.365)  100.0 %              1.179 bis 1.293 V (erlaubt 1.165 bis 1.305)
+    50   2.196 (2.142 bis 2.249)  1.329 (1.301 bis 1.357)  100.0 %              1.178 bis 1.293 V (erlaubt 1.165 bis 1.305)
+    60   2.122 (2.072 bis 2.173)  1.316 (1.289 bis 1.344)  100.0 %              1.180 bis 1.293 V (erlaubt 1.165 bis 1.305)
+Bei schwacher Speisung höchstens 1.81 V (-10 Grad): Die Hardware sperrt dann sicher. Jeder Widerstand ohne Kennspannung: 0 V, auch zwei nasse Finger
 HomeMY schließt die Erkennung kurz (0,2 V am Optokoppler): 1.26 V, also unter dem Fenster
-Akku-Plus berührt die Erkennung: 0.62 W im Schutzwiderstand
+Akku-Plus berührt die Erkennung: 0.62 W im Schutzwiderstand (verträgt 2 W)
+
+== Temperatur am Akku ==
+Gemessen wird der Unterschied zwischen starker und schwacher Speisung. Was der Strom im Minus an Spannung abfallen lässt, hebt sich dabei auf.
+  Minus hebt um   0 mV, wirklich  0 Grad: angezeigt   0.5 (-1.2 bis 1.9, 95 % über -0.4); mit starker Speisung allein (erste Fassung): 0.9
+  Minus hebt um   0 mV, wirklich 45 Grad: angezeigt  45.0 (42.6 bis 47.5, 95 % über 43.9); mit starker Speisung allein (erste Fassung): 45.1
+  Minus hebt um 130 mV, wirklich  0 Grad: angezeigt   0.5 (-1.3 bis 2.1, 95 % über -0.4); mit starker Speisung allein (erste Fassung): -0.9
+  Minus hebt um 130 mV, wirklich 45 Grad: angezeigt  45.0 (42.6 bis 47.6, 95 % über 43.8); mit starker Speisung allein (erste Fassung): 38.8
+  Minus hebt um 250 mV, wirklich  0 Grad: angezeigt   0.5 (-1.3 bis 2.3, 95 % über -0.5); mit starker Speisung allein (erste Fassung): -2.5
+  Minus hebt um 250 mV, wirklich 45 Grad: angezeigt  45.0 (42.4 bis 47.9, 95 % über 43.8); mit starker Speisung allein (erste Fassung): 33.7
+Die Station lädt von 3 bis 42 Grad Anzeige
+
+== Nach dem Umschalten auf schwache Speisung ==
+ -10 Grad: nach 0,3 ms noch 15.3 mV über dem Endwert (erlaubt 15); Temperatur nach 0,2 ms um höchstens 1.42 Grad zu warm
+   0 Grad: nach 0,3 ms noch  1.6 mV über dem Endwert (erlaubt 15); Temperatur nach 0,2 ms um höchstens 0.31 Grad zu warm
+  25 Grad: nach 0,3 ms noch  0.0 mV über dem Endwert (erlaubt 15); Temperatur nach 0,2 ms um höchstens 0.00 Grad zu warm
+  45 Grad: nach 0,3 ms noch  0.0 mV über dem Endwert (erlaubt 15); Temperatur nach 0,2 ms um höchstens 0.00 Grad zu warm
+  60 Grad: nach 0,3 ms noch  0.0 mV über dem Endwert (erlaubt 15); Temperatur nach 0,2 ms um höchstens 0.00 Grad zu warm
+
+== Freigabe durch die Hardware (R10, R9, C11, R37, Q5) ==
+Meldet der Vergleicher „nicht erkannt“, sperrt Q5 nach 5 bis 18 ms
+neuer C11: während 0,6 ms schwacher Speisung fließt noch mindestens das 3.5-Fache des nötigen Basisstroms
+C11 auf 30 % gealtert: während 0,6 ms schwacher Speisung fließt noch mindestens das 2.7-Fache des nötigen Basisstroms
 
 == Zweite Abschaltung am Akku (TPS3701) ==
-aus bei 42.59 V (42.20 bis 42.99), wieder ein 0.75 V tiefer; Dauerstrom aus dem Akku 42 uA
+aus über 42.63 V (42.16 bis 43.10), wieder ein 0.74 V tiefer; aus unter 25.8 V (25.5 bis 26.2) und wenn R3 bricht; bricht R5 oder R12: aus über 42.9 V; Dauerstrom aus dem Akku 41 uA
 
 == Relais Finder 40.52.9.024 ==
 20 Grad: zieht sicher ab 17.5 V an, an der Spule liegen mindestens 22.4 V; Strom 26 mA
-50 Grad: zieht sicher ab 19.5 V an, an der Spule liegen mindestens 22.4 V; Strom 23 mA
+60 Grad: zieht sicher ab 20.2 V an, an der Spule liegen mindestens 22.4 V; Strom 22 mA
 Ladebaustein, Basisstrom Q1: 0.51 mA für 27 mA, also nur 53-fach verstärkt (BC546B: mindestens 200-fach)
-Station, Basisstrom Q6: 1.05 mA für 27 mA (26-fach), Q5: 1.25 mA für 31 mA (25-fach); LM393 zieht 2.4 mA (erlaubt 6 mA)
+Station, Basisstrom Q6: 1.05 mA für 27 mA (26-fach), Q5: 1.08 mA für 34 mA (31-fach); LM393 zieht 2.4 mA, dazu kurz 2.5 mA aus C11 (erlaubt 6 mA)
+FREI hoch: 2.37 V am Pico (sicher erkannt ab 2,0 V)
+Schwächster Optokoppler (Rang C, 200 %, halb gealtert, 60 Grad): HOLD 3.4 mA, nötig 0.57 mA
 
 == Weiche: der Fernschalter des 24/48 an J9 ==
-J9 mit 33 V: 5.7 bis 7.4 mA durch die Leuchtdiode (an ab höchstens 3,0 mA, empfohlen 5 bis 10 mA), Widerstand höchstens 0.10 W
-J9 mit 38 V: 8.5 bis 10.2 mA durch die Leuchtdiode (an ab höchstens 3,0 mA, empfohlen 5 bis 10 mA), Widerstand höchstens 0.19 W
-J9 mit 42 V: 10.7 bis 12.4 mA durch die Leuchtdiode (an ab höchstens 3,0 mA, empfohlen 5 bis 10 mA), Widerstand höchstens 0.28 W
+J9 mit 33 V: 6.9 bis 8.9 mA durch die Leuchtdiode (an ab höchstens 3,0 mA bei 25 und rund 5,5 mA bei 60 Grad, erlaubt 50 mA), R1 höchstens 0.12 W, D3 höchstens 0.19 W, 81 Grad
+J9 mit 38 V: 10.2 bis 12.2 mA durch die Leuchtdiode (an ab höchstens 3,0 mA bei 25 und rund 5,5 mA bei 60 Grad, erlaubt 50 mA), R1 höchstens 0.22 W, D3 höchstens 0.26 W, 89 Grad
+J9 mit 42 V: 12.8 bis 14.9 mA durch die Leuchtdiode (an ab höchstens 3,0 mA bei 25 und rund 5,5 mA bei 60 Grad, erlaubt 50 mA), R1 höchstens 0.33 W, D3 höchstens 0.32 W, 95 Grad
+J9 mit 47 V: 16.1 bis 18.3 mA durch die Leuchtdiode (an ab höchstens 3,0 mA bei 25 und rund 5,5 mA bei 60 Grad, erlaubt 50 mA), R1 höchstens 0.50 W, D3 höchstens 0.39 W, 103 Grad
 sicher aus unter 19.8 V. Ist J9 abgeschaltet, heben die Dioden ihn nur auf 6.6 V (Sperrstrom typisch 45 uA bei 100 Grad, Teiler der PMU 147 kOhm)
 
-== Verluste und Erwärmung ==
-Station, Schalter Netz, 5,1 A, IRF4905            0.78 W, mit 20 K/W   16 K wärmer
-Station, Schalter Akku, 2 A, IRF5210              0.36 W, mit 62 K/W   22 K wärmer
-Station, Schalter Akku, 5 A, IRF5210              2.25 W, mit 20 K/W   45 K wärmer
-Ladebaustein, Diode, 2 A                          1.14 W, mit 23 K/W   26 K wärmer
-Ladebaustein, Diode, 5 A                          2.98 W, mit 23 K/W   68 K wärmer
-Weiche, 12-V-Wandler unterwegs, 2 A (60 W)        1.14 W, mit 13 K/W   15 K wärmer
-Weiche, 12-V-Wandler unterwegs, 5,2 A (voll)      3.10 W, mit 13 K/W   40 K wärmer
-Weiche, 5-V-Wandler, 0,3 A                        0.17 W, mit 62 K/W   10 K wärmer
+== Verluste und Erwärmung, Luft 60 Grad ==
+Station, Q1, 5,5 A                            0.97 W, mit 16 K/W   15 K wärmer, Kristall   75 Grad (erlaubt 175)
+Station, Q3, 2 A, ohne Kühlkörper             0.36 W, mit 62 K/W   22 K wärmer, Kristall   82 Grad (erlaubt 175)
+Station, Q3, 5 A, kleiner Aufsteckkühlkörper  2.40 W, mit 27 K/W   65 K wärmer, Kristall  125 Grad (erlaubt 175)
+Ladebaustein, D1, 2 A                         1.12 W, mit 18 K/W   20 K wärmer, Kristall   80 Grad (erlaubt 175)
+Ladebaustein, D1, 5 A                         2.86 W, mit 18 K/W   52 K wärmer, Kristall  112 Grad (erlaubt 175)
+Ladebaustein, D8, 2,9 A (65 W am Rechner)     1.63 W, mit 18 K/W   29 K wärmer, Kristall   89 Grad (erlaubt 175)
+Ladebaustein, D8, 5,5 A (voll)                3.16 W, mit 18 K/W   57 K wärmer, Kristall  117 Grad (erlaubt 175)
+Weiche, D1, 2 A (60 W)                        1.14 W, mit 18 K/W   20 K wärmer, Kristall   80 Grad (erlaubt 175)
+Weiche, D1, 5,2 A (voll)                      3.10 W, mit 18 K/W   56 K wärmer, Kristall  116 Grad (erlaubt 175)
+Weiche, D2, 0,3 A, ohne Kühlkörper            0.17 W, mit 62 K/W   10 K wärmer, Kristall   70 Grad (erlaubt 175)
 
 == Kommt der Akku auf 95 %? ==
-Ladegerät 41.8 V: bei 95 % (41,1 V Ruhespannung) fließen noch 0.7 A, am Akku stehen 41.21 V
-Ladegerät 42.0 V: bei 95 % (41,1 V Ruhespannung) fließen noch 1.0 A, am Akku stehen 41.33 V
-Ladegerät 42.2 V: bei 95 % (41,1 V Ruhespannung) fließen noch 1.5 A, am Akku stehen 41.40 V
+Ladegerät 41.8 V: bei 95 % (41,1 V Ruhespannung) fließen noch 0.7 A, am Akku stehen 41.20 V
+Ladegerät 42.0 V: bei 95 % (41,1 V Ruhespannung) fließen noch 1.0 A, am Akku stehen 41.31 V
+Ladegerät 42.2 V: bei 95 % (41,1 V Ruhespannung) fließen noch 1.5 A, am Akku stehen 41.38 V

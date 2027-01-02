@@ -5,7 +5,7 @@
 """
 import math
 
-GILT_S = 2.0                                                        # so lange gilt ein Wunsch, den niemand wiederholt
+GILT_MS = 2000                                                      # so lange gilt ein Wunsch, den niemand wiederholt
 
 
 class Wunsch:
@@ -26,13 +26,13 @@ class Wunsch:
             self.stop, self.hold, self.gehoert = zeile[10] == '1', zeile[17] == '1', t
 
     def jetzt(self, t):
-        if self.gehoert is None or t - self.gehoert > GILT_S:
+        if self.gehoert is None or t - self.gehoert > GILT_MS:
             self.stop = self.hold = False
         return self.stop, self.hold
 
 
-def grad(anteil, oben=4700.0, r25=4700.0, b=3977.0):
-    """Temperatur aus dem Anteil der 3,3 V am Fühler 2 (R10 oben, Fühler unten). None: nicht angeschlossen oder kurzgeschlossen."""
+def grad(anteil, oben=4700.0, r25=4700.0, b=3932.0):
+    """Temperatur aus dem Anteil der 3,3 V am Fühler 2 (R10 oben, Fühler unten; Vishay NTCALUG02A472FA). None: nicht angeschlossen oder kurzgeschlossen."""
     if not 0.03 < anteil < 0.97:
         return None
     return 1 / (1 / 298.15 + math.log(oben * anteil / (1 - anteil) / r25) / b) - 273.15

@@ -1,7 +1,7 @@
 """Finds the notch of the charging station in a scan and measures where the station stands. Pure Python; no ROS."""
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import NamedTuple
 
 import numpy as np
@@ -174,3 +174,24 @@ def follow(points, last, limits=NotchLimits(), eye=(SCANNER, 0.0)):
         return None
     moved = math.hypot(seen.pose[0] - last[0], seen.pose[1] - last[1])
     return seen if moved <= limits.jump_m and abs(turn(seen.pose[2] - last[2])) <= math.radians(limits.jump_deg) else None
+
+
+class Watch:
+    """Looks for the station first and follows it then. If it has lost it for a second, it looks again where it was: while the robot turns
+    round, the struts of its base pass between the LiDAR and the station."""
+
+    AGAIN = 0.35                            # s: to look for it takes some 0.1 s, so not at every scan
+    LOST = 1.0                              # s
+
+    def __init__(self, limits=None, eye=(SCANNER, 0.0)):
+        self.limits, self.eye = limits or NotchLimits(), eye
+        self.close = replace(self.limits, beside_m=0.15, turned_deg=12.0)
+        self.seen_at = self.find_at = -math.inf
+
+    def look(self, time, points, near, last):
+        """near: where the station should be, last: where it was a moment ago, None: never seen yet. Both, and the answer, seen from the robot."""
+        seen = follow(points, last, self.limits, self.eye) if last else None
+        if seen is None and time >= self.find_at and (last is None or time - self.seen_at > self.LOST):
+            seen, self.find_at = find(points, last or near, self.close if last else self.limits, self.eye), time + self.AGAIN
+        self.seen_at = time if seen else self.seen_at
+        return seen

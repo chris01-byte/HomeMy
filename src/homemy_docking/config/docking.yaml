@@ -4,8 +4,10 @@ docking:
     # The charge module at the battery, a small controller on USB. "": this robot has none, and it can never be docked.
     module_port: ""
     scan_topic: scan_masked
-    # So far in front of the contacts it stops. 0.0: to the contacts. Only with the exceptions of the motion gate and of the filter of the
-    # L2, and only after the first trials with a person beside the robot.
+    # What only the L2 sees: whether something lies in front of the station, before the robot turns its back to it. Silent without the L2.
+    l2_topic: /l2/standing_out
+    # So far in front of the contacts it stops. 0.0: to the contacts. Only with the exceptions of the motion gate, of the stop latch, and of
+    # the filter of the L2, and only after the first trials with a person beside the robot.
     stop_before_m: 0.05
     # From a command of this program until the wheels do it: smoother, motion gate, drive. 0.35 s in the simulation of the whole robot; to be
     # measured on the real one (hardware/charging-station/PRUEFPLAN.md, step 8). Between 0.1 and 0.45 s the contacts are pressed well.

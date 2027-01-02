@@ -44,27 +44,27 @@
 <text x="480" y="44" text-anchor="middle" font-size="14">Kontakte</text><path d="M480 50V380" stroke="#5b6b7c" stroke-dasharray="4 5"/>
 <text x="480" y="398" text-anchor="middle" font-size="13">dazu ein gemeinsames Minus, vom Minus des Roboters getrennt</text>
 <!-- 2: Seite -->
-<text x="20" y="445" font-weight="bold" font-size="18">Andocken, von der Seite</text>
+<text x="20" y="445" font-weight="bold" font-size="18">Angedockt wird rückwärts</text>
 <path d="M20 720H380" stroke="#1d2733" stroke-width="2"/><path d="M372 480V720" stroke="#1d2733" stroke-width="6"/>
-<g stroke="#5b6b7c" stroke-width="2"><path d="M30 708V648H185V708Z" fill="#dfe6ee"/><path d="M42 624H172V520H60Z" fill="#eef2f6"/><path d="M60 648V624M95 648V624" stroke-width="5"/><rect x="152" y="633" width="22" height="13" fill="#5b6b7c"/><circle cx="130" cy="692" r="28" fill="#9aa8b6"/><circle cx="52" cy="712" r="8" fill="#9aa8b6"/></g>
+<g stroke="#5b6b7c" stroke-width="2"><path d="M30 708V648H185V708Z" fill="#dfe6ee"/><path d="M43 624H173L155 520H43Z" fill="#eef2f6"/><path d="M120 648V624M155 648V624" stroke-width="5"/><rect x="41" y="633" width="22" height="13" fill="#5b6b7c"/><circle cx="85" cy="692" r="28" fill="#9aa8b6"/><circle cx="163" cy="712" r="8" fill="#9aa8b6"/></g><path d="M90 490H32" stroke="#5b6b7c" stroke-width="4" fill="none" marker-end="url(#p)"/><text x="98" y="495" font-size="13" fill="#5b6b7c">vorn</text>
 <path d="M232 720V655H325V600H369V720Z" fill="#dcefe4" stroke="#2f7d55" stroke-width="2"/>
 <g fill="#c9772b"><rect x="185" y="660" width="5" height="12"/><rect x="185" y="684" width="5" height="12"/></g><g stroke="#c9772b" stroke-width="5"><path d="M214 666H232M214 690H232"/></g>
-<path d="M176 639H323" stroke="#c0392b" stroke-width="2" stroke-dasharray="6 5"/><text x="176" y="592" font-size="13" fill="#c0392b">kleiner LiDAR sieht</text><text x="176" y="609" font-size="13" fill="#c0392b">die Kerbe der Station</text>
-<text x="20" y="745" font-size="13">Die Station steht lose vor der Wand.</text>
+<path d="M64 639H323" stroke="#c0392b" stroke-width="2" stroke-dasharray="6 5"/><text x="186" y="575" font-size="13" fill="#c0392b">kleiner LiDAR sieht</text><text x="186" y="592" font-size="13" fill="#c0392b">durch den Spalt</text><text x="186" y="609" font-size="13" fill="#c0392b">die Kerbe der Station</text>
+<text x="20" y="745" font-size="13">Er kommt vorwärts, sieht sich die Stelle an, dreht sich</text><text x="20" y="763" font-size="13">um und setzt 25 bis 35 cm zurück. Hinaus fährt er vorwärts.</text>
 <!-- 3: Front -->
-<text x="420" y="445" font-weight="bold" font-size="18">Kontaktfeld vorn an HomeMY</text>
-<rect x="430" y="560" width="350" height="88" rx="14" fill="#dfe6ee" stroke="#5b6b7c" stroke-width="2"/><rect x="430" y="526" width="350" height="30" fill="none" stroke="#5b6b7c" stroke-dasharray="5 4"/><text x="605" y="546" text-anchor="middle" font-size="13" fill="#5b6b7c">hier schaut der LiDAR hinaus, bleibt frei</text>
-<g><rect x="517" y="580" width="77" height="13" fill="#c9772b"/><rect x="616" y="580" width="77" height="13" fill="#7d3c98"/><rect x="517" y="612" width="77" height="13" fill="#34495e"/><rect x="616" y="612" width="77" height="13" fill="#2166ac"/></g>
-<path d="M430 690H780" stroke="#1d2733" stroke-width="2"/><g fill="#9aa8b6" stroke="#5b6b7c" stroke-width="2"><rect x="455" y="648" width="18" height="41"/><rect x="737" y="648" width="18" height="41"/></g>
-<g font-size="13"><text x="510" y="576" text-anchor="end">Akku +</text><text x="700" y="576">Erkennung</text><text x="510" y="636" text-anchor="end">Minus</text><text x="700" y="636">Netz +</text></g>
-<text x="420" y="720" font-size="13">Vier Metallstreifen, je 116 × 18 mm. In der Station</text><text x="420" y="738" font-size="13">drücken je zwei Federstifte dagegen.</text>
+<text x="420" y="445" font-weight="bold" font-size="18">Kontaktfeld hinten an HomeMY</text>
+<rect x="430" y="560" width="350" height="88" rx="14" fill="#dfe6ee" stroke="#5b6b7c" stroke-width="2"/><rect x="430" y="526" width="350" height="30" fill="none" stroke="#5b6b7c" stroke-dasharray="5 4"/><text x="605" y="546" text-anchor="middle" font-size="13" fill="#5b6b7c">hier schaut der LiDAR hindurch, bleibt frei</text>
+<g><rect x="517" y="580" width="77" height="13" fill="#7d3c98"/><rect x="616" y="580" width="77" height="13" fill="#c9772b"/><rect x="517" y="612" width="77" height="13" fill="#2166ac"/><rect x="616" y="612" width="77" height="13" fill="#34495e"/></g>
+<path d="M430 690H780" stroke="#1d2733" stroke-width="2"/><g fill="#9aa8b6" stroke="#5b6b7c" stroke-width="2"><rect x="475" y="670" width="14" height="19"/><rect x="721" y="670" width="14" height="19"/><path d="M482 670V648M728 670V648"/></g>
+<g font-size="13"><text x="510" y="591" text-anchor="end">Erkennung</text><text x="700" y="591">Akku +</text><text x="510" y="623" text-anchor="end">Netz +</text><text x="700" y="623">Minus</text></g>
+<text x="420" y="720" font-size="13">Von hinten gesehen. Vier Metallstreifen, je 116 × 18 mm.</text><text x="420" y="738" font-size="13">In der Station drücken je zwei Federstifte dagegen.</text>
 <!-- 4: oben -->
 <text x="830" y="445" font-weight="bold" font-size="18">Von oben</text>
-<rect x="850" y="490" width="120" height="175" rx="22" fill="#dfe6ee" stroke="#5b6b7c" stroke-width="2"/><text x="872" y="583">HomeMY</text>
+<rect x="850" y="490" width="120" height="175" rx="22" fill="#dfe6ee" stroke="#5b6b7c" stroke-width="2"/><text x="890" y="583">HomeMY</text><rect x="853" y="568" width="14" height="20" rx="4" fill="#5b6b7c"/><path d="M846 690H800" stroke="#5b6b7c" stroke-width="4" fill="none" marker-end="url(#p)"/><text x="852" y="695" font-size="13" fill="#5b6b7c">vorn, hier fährt er hinaus</text>
 <g fill="#c9772b"><rect x="970" y="532" width="5" height="40"/><rect x="970" y="583" width="5" height="40"/></g>
 <path d="M1012 505H1165V650H1012Z" fill="#dcefe4" stroke="#2f7d55" stroke-width="2"/><path d="M1165 535H1115L1155 578L1115 621H1165Z" fill="#9fd0b5" stroke="#2f7d55" stroke-width="2"/>
 <g stroke="#c9772b" stroke-width="5"><path d="M992 546H1012M992 558H1012M992 597H1012M992 609H1012"/></g><path d="M1170 470V690" stroke="#1d2733" stroke-width="6"/>
-<path d="M962 578L1113 537M962 578L1152 578M962 578L1113 619" stroke="#c0392b" stroke-dasharray="6 5"/>
-<text x="830" y="720" font-size="13">Erlaubt sind 40 mm Versatz zur Seite. Gerechnet lag er in</text><text x="830" y="738" font-size="13">5000 Anfahrten höchstens 14 mm daneben.</text>
+<path d="M868 578L1113 537M868 578L886 578M955 578L1152 578M868 578L1113 619" stroke="#c0392b" stroke-dasharray="6 5"/>
+<text x="830" y="720" font-size="13">Erlaubt sind 40 mm Versatz zur Seite. Gerechnet lag er in</text><text x="830" y="738" font-size="13">120 Anfahrten höchstens 2 mm daneben.</text>
 <text x="20" y="785" font-size="13" fill="#5b6b7c">Skizze, nicht maßstäblich. Nichts davon ist gebaut.</text>
 </svg>

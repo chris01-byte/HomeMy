@@ -4,7 +4,7 @@
   <name>homemy_docking</name>
   <version>0.1.0</version>
   <description>
-    Brings HomeMy from about 1 m in front of its charging station to the contacts and away again, by the notch of the station that the
+    Brings HomeMy from about 1 m in front of its charging station backwards to the contacts and away again, by the notch of the station that the
     small LiDAR measures, and decides when charging ends (contracts/hardware/charging-station.md).
   </description>
   <maintainer email="homemy@example.com">HomeMy</maintainer>

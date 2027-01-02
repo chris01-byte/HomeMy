@@ -1,6 +1,6 @@
 # Ladestation für HomeMY
 
-**Stand 2027-01-01: fertig ausgearbeitet und gerechnet, nichts gebaut, nichts gekauft, nichts gemessen.** Der Eigentümer hat das Konzept angenommen ([Entscheidung mit Begründung](../../docs/decisions/2027-01-01-charging-station-with-a-supply-of-its-own.md)).
+**Stand 2027-01-02: fertig ausgearbeitet und gerechnet, nichts gebaut, nichts gekauft, nichts gemessen.** Unabhängige Prüfer haben die Platinen in zwei Runden nachgerechnet und beide Male schwere Fehler gefunden ([Bericht](elektronik/PRUEFBERICHT.md)). Hier steht die dritte Fassung, in der sie behoben sind. Der Eigentümer hat das Konzept angenommen ([Entscheidung mit Begründung](../../docs/decisions/2027-01-01-charging-station-with-a-supply-of-its-own.md)).
 
 ![Die Station von vorn](mechanik/station.png)
 
@@ -10,10 +10,10 @@
 
 | Was | Wie |
 | --- | --- |
-| Hinfahren | Hat HomeMY nichts zu tun oder ist der Akku schwach, fährt er selbst hin. Den letzten Meter richtet er sich an der Kerbe der Station aus |
+| Hinfahren | Hat HomeMY nichts zu tun oder ist der Akku schwach, fährt er selbst hin. Er kommt vorwärts, sieht sich die Stelle an, dreht sich um und setzt die letzten 25 bis 35 cm zurück ([Entscheidung](../../docs/decisions/2027-01-02-into-the-station-backwards.md)). Dabei richtet er sich an der Kerbe der Station aus |
 | Laden | 42 V und 2 A. Von 20 auf 95 % in rund 7 Stunden, egal wie viel der Rechner arbeitet |
 | Warten | Er kann tagelang dort stehen und nutzt den Akku dabei kaum ab: 0,02 statt 0,6 bis 1,6 Vollzyklen am Tag |
-| Auftrag beim Laden | Er beendet das Laden selbst und fährt nach rund 8 Sekunden los |
+| Auftrag beim Laden | Er beendet das Laden selbst und fährt nach rund 8 Sekunden vorwärts los |
 | Stromausfall | Der Akku übernimmt ohne Unterbrechung |
 | App | zwei Schalter: „beim Laden eingeschaltet bleiben“ und „ohne Auftrag zur Station“ |
 
@@ -24,31 +24,33 @@
 | Teil | Wo | Stand |
 | --- | --- | --- |
 | [Vertrag](../../contracts/hardware/charging-station.md) | Maße, Spannungen, Abläufe, Fehler, ROS-Schnittstelle | fertig, mit den Sitzungen für PMU, Fahren und L2 abgestimmt |
-| [Elektronik](elektronik/README.md) | drei Platinen, Schaltplan, Stückliste, Daten zum Bestellen | fertig, von der PMU-Sitzung geprüft, KiCad ohne Fehler |
-| [Programme](firmware/README.md) | Station und Ladebaustein, je ein Raspberry Pi Pico | fertig, 26 Tests mit nachgebildeter Station |
+| [Elektronik](elektronik/README.md) | drei Platinen, Schaltplan, Stückliste, Daten zum Bestellen | dritte Fassung nach zwei Runden [Durchsicht](elektronik/PRUEFBERICHT.md), KiCad ohne Fehler |
+| [Programme](firmware/README.md) | Station und Ladebaustein, je ein Raspberry Pi Pico | dritte Fassung, 50 Tests mit nachgebildeter Station |
 | [Mechanik](mechanik/README.md) | Gehäuse, federnde Kontakte, Kontaktfeld am Roboter | gezeichnet, Dateien zum Drucken liegen bei |
-| [Andocken](../../src/homemy_docking/README.md) | Programm im Roboter | fertig, 58 Tests mit nachgebildetem Roboter; mehrere Fahrten mit der übrigen Robotersoftware in der Simulation, mit L2 bis 4 cm davor |
+| [Andocken](../../src/homemy_docking/README.md) | Programm im Roboter | fertig, rückwärts neu geschrieben, 66 Tests mit nachgebildetem Roboter. Mit der ganzen Robotersoftware in der Simulation dockte er 4 von 4 Mal an, ohne etwas zu berühren (ohne L2, Fahr-Sitzung, 02.01.2027) |
 | [Prüfplan](PRUEFPLAN.md) | vom Multimeter bis zur ersten Anfahrt | acht Stufen, keine begonnen |
 
-**Noch nicht getan:** die Fahrten in der großen Simulation, der Auftrag „zur Station“ und die Knöpfe in der App (Fahr-Sitzung), die Ausnahme im Filter des L2 (L2-Sitzung, mit einem Ja des Eigentümers dort). Bis dahin hält HomeMY 5 cm vor den Kontakten an.
+**Noch nicht getan:** Der Auftrag „zur Station“, die Knöpfe in der App und die Ausnahme in der Fahrfreigabe sind fertig und kommen mit einem eigenen Pull Request der Fahr-Sitzung. Die Ausnahme im L2 (L2-Sitzung) fehlt noch, mit ihm gibt HomeMY nach dem Umdrehen auf. Bis dahin hält HomeMY 5 cm vor den Kontakten an.
 
 ## Sicherheit
 
 | Gefahr | Schutz, von außen nach innen |
 | --- | --- |
-| Kinder, Haustiere, Münzen, Wasser | Ohne HomeMY sind die Kontakte spannungslos, auch wenn ein Bauteil der Station defekt ist: Transistor und Relais sperren unabhängig, und die Station prüft beide bei jedem Andocken. An der Erkennung liegen höchstens 3,4 V und 0,5 mA |
-| Überladen | Ladegerät regelt auf 42,0 V; HomeMY und Station beenden das Laden bei rund 95 %; Höchstzeit; eine Schaltung ohne Programm trennt am Akku bei 42,6 V (±0,4 V); BMS |
+| Kinder, Haustiere, Münzen, Wasser | Ohne HomeMY sind die Kontakte spannungslos, auch wenn ein Bauteil der Station defekt ist: Transistor und Relais sperren unabhängig, und die Station prüft beide bei jedem Andocken und beim Laden alle 30 Minuten. Ein nasser Finger oder Metall in Wasser gilt nicht als HomeMY (gerechnet, zu messen). An der Erkennung liegen höchstens 3,4 V und 0,5 mA |
+| Heiße oder nasse Kontakte beim Laden | zwei Thermoschalter (70 °C) an den Kontakten trennen ohne Programm; was zwischen den Kontakten leitet, findet die Prüfung alle 30 Minuten; schlechtes Minus meldet die Station |
+| Überladen | Ladegerät regelt auf 42,0 V; HomeMY und Station beenden das Laden bei rund 95 %; Höchstzeit; eine Schaltung ohne Programm trennt am Akku bei 42,6 V (±0,5 V), auch wenn ein Widerstand ihres Messteilers bricht; BMS |
 | Strom aus dem Akku an den Kontakten | zwei unabhängige Sperren direkt am Ladeanschluss, Relais und Diode. Auch sie werden bei jedem Andocken einzeln geprüft |
-| Zu kalt, zu heiß | geladen wird nur zwischen 0 und 45 °C, geprüft von der Station und vom Rechner |
+| Zu kalt, zu heiß | geladen wird nur zwischen 0 und 45 °C, geprüft von der Station und vom Rechner, jeder mit eigenem Fühler; dazu ein Thermoschalter am Akku, der ohne Programm trennt |
+| Kurzschluss am Akku | eine fest eingelötete Sicherung auf dem Ladebaustein; kein fremdes Kupfer unter ihr und im Umkreis von 2 mm |
 | Losfahren unter Strom | Die PMU sperrt die Räder, solange die Station HomeMY versorgt. Erst schaltet die Station ab, dann fährt er |
 | Lademinus am Gestell | Alle Verbindungen zum Roboter sind getrennt: Wandler, Stromsensor, Optokoppler |
 | 230 V | nur die zwei fertigen, geprüften Netzteile |
 
-**Keine Schmelzsicherung**, die Kunden tauschen müssten. Die zwei Sperren ersetzen sie. **Restrisiko:** Auf den höchstens 5 cm zwischen Akku und Ladebaustein schützt nur der Akku selbst. Ob sein Ladeanschluss innen abgesichert ist, weiß der Händler. Auf dem Ladebaustein ist Platz für eine fest eingelötete Sicherung, die nur bei einem Defekt auslöst.
+**Keine Schmelzsicherung, die Kunden tauschen müssten.** Die eine auf dem Ladebaustein löst nur aus, wenn die Platine selbst defekt ist, dann braucht es ohnehin eine neue. **Restrisiko:** Auf den höchstens 5 cm zwischen Akku und Ladebaustein schützt nur der Akku selbst. Ob sein Ladeanschluss innen abgesichert ist, weiß der Händler.
 
 ## Kosten
 
-Rund **400 €** nach [Stückliste](elektronik/stueckliste.csv), davon 67 € für das Netzteil und 69 € für den Wandler (belegt), der Rest teils geschätzt. Das Ladegerät ist vorhanden. Dazu kommen Druckmaterial für rund 1 kg und der Versand.
+Rund **420 €** nach [Stückliste](elektronik/stueckliste.csv), davon 67 € für das Netzteil und 69 € für den Wandler (belegt), der Rest teils geschätzt. Das Ladegerät ist vorhanden. Dazu kommen Druckmaterial für rund 1 kg und der Versand.
 
 Strom: 25 bis 50 W rund um die Uhr sind 270 bis 540 kWh im Jahr, bei 35 ct also 95 bis 190 €. Dafür lohnt sich der Schalter in der App.
 
@@ -60,8 +62,7 @@ Strom: 25 bis 50 W rund um die Uhr sind 270 bis 540 kWh im Jahr, bei 35 ct also 
 | Kommt HomeMY mit weniger als 33 V an: Soll er anbleiben, solange ihn die Station versorgt? | Die PMU schaltet ihn aus wie überall, geladen wird trotzdem |
 | „Beim Laden aus“ und „ohne Auftrag zur Station“ zugleich: Soll er sich nur ausschalten, wenn es etwas zu laden gibt? | ja, unter 85 % |
 | Wie lange wartet er ohne Auftrag, ehe er hinfährt? | 2 Minuten |
-| Soll er hinfahren, wenn er noch etwas in der Hand hält? | nein, er meldet es. Mit ausgestreckter Hand käme er auch nicht an die Kontakte |
-| Kommt die fest eingelötete Sicherung auf den Ladebaustein? Sinnvoll, falls der Ladeanschluss des Akkus innen nicht abgesichert ist (Händler) | Drahtbrücke |
+| Soll er hinfahren, wenn er noch etwas in der Hand hält? | nein, er meldet es. Platz wäre vorn da, seit er rückwärts andockt. Aber beim Laden haben die Arme keinen Strom und hängen: Ein voller Becher liefe aus |
 | Testzeit ohne PMU: Beim Laden sperrt dann nur die Software die Räder | Station dort nur unter Aufsicht |
 
 ## Nächste Schritte

@@ -77,7 +77,7 @@ def sinnbild(ref, t):
         'LM393P': ([('3', 'IN1+'), ('2', 'IN1-'), ('5', 'IN2+'), ('6', 'IN2-')], [('8', 'VCC'), ('1', 'OUT1'), ('7', 'OUT2'), ('4', 'GND')]),
         'TSR 1-2450': ([('1', 'VIN'), ('2', 'GND')], [('3', 'VOUT')]),
         'STPS20H100CFP': ([('1', 'A1'), ('3', 'A2')], [('2', 'K')]), 'AQY212EH': ([('1', 'LED+'), ('2', 'LED-')], [('4', 'S1'), ('3', 'S2')]),
-        'PC817': ([('1', 'LED+'), ('2', 'LED-')], [('4', 'C'), ('3', 'E')]),
+        'PC817X3NSZ1B': ([('1', 'LED+'), ('2', 'LED-')], [('4', 'C'), ('3', 'E')]),
         'TMCS1108A2UQDR': ([('1', 'IN+'), ('2', 'IN+'), ('3', 'IN-'), ('4', 'IN-')], [('8', 'VS'), ('7', 'VOUT'), ('6', 'NC'), ('5', 'GND')]),
         'TPS3701DDCR': ([('5', 'VDD'), ('3', 'INA'), ('4', 'INB'), ('2', 'GND')], [('1', 'OUTA'), ('6', 'OUTB')]),
         'LM385BLP-1-2': ([('2', 'K'), ('3', 'A')], [('1', 'NC')]), '40.52.9.024.0000': ([('A1', 'A1'), ('11', '11'), ('12', '12'), ('21', '21'), ('22', '22')], [('A2', 'A2'), ('14', '14'), None, ('24', '24')]),
@@ -89,22 +89,22 @@ def sinnbild(ref, t):
 # Lage auf dem Blatt: (x, y) im 2,54-mm-Raster, y nach unten. Gleiche Höhe oder gleiche Spalte wird verdrahtet, alles andere bekommt Namen.
 LAGE = {
     'S': {'X2': (12, 12), 'X1': (12, 52), 'X3': (150, 30), 'X4': (150, 60), 'J1': (150, 76),
-          'Q1': (40, 20), 'R1': (28, 16), 'D1': (33, 16), 'C1': (33, 26), 'R2': (28, 30), 'Q2': (27, 38), 'R3': (17, 38), 'R4': (12, 44), 'D5': (52, 30), 'R26': (58, 30), 'R19': (64, 30), 'R20': (64, 40), 'C8': (70, 40),
-          'Q3': (40, 60), 'R28': (21, 62), 'D8': (21, 54), 'R5': (28, 56), 'D2': (33, 56), 'C2': (33, 66), 'R6': (28, 70), 'Q4': (27, 78), 'R7': (17, 78), 'R8': (12, 84), 'D6': (52, 70), 'R27': (58, 70), 'R21': (64, 70), 'R22': (64, 80), 'C9': (70, 80),
-          'Q5': (27, 92), 'R9': (17, 92), 'R10': (17, 102),
+          'Q1': (40, 20), 'R1': (28, 16), 'D1': (33, 16), 'C1': (33, 26), 'R2': (28, 30), 'Q2': (27, 38), 'R3': (17, 38), 'R4': (12, 40), 'R31': (40, 30), 'R33': (46, 26), 'R34': (46, 36), 'Q7': (54, 40), 'R35': (57, 32), 'D5': (64, 20), 'R26': (70, 20), 'R19': (70, 27), 'R20': (70, 35), 'C8': (76, 35),
+          'Q3': (40, 60), 'C10': (21, 58), 'R32': (46, 70), 'R28': (15, 72), 'D8': (15, 62), 'R5': (28, 56), 'D2': (33, 56), 'C2': (33, 66), 'R6': (28, 70), 'Q4': (27, 78), 'R7': (17, 78), 'R8': (12, 80), 'D6': (52, 70), 'R27': (58, 70), 'R21': (64, 70), 'R22': (64, 80), 'C9': (70, 80),
+          'Q5': (30, 92), 'R10': (10, 94), 'R9': (17, 94), 'R37': (17, 104), 'C11': (23, 104), 'R36': (38, 102),
           'K1': (90, 48), 'D9': (100, 60), 'Q6': (92, 68), 'R29': (82, 68), 'R30': (77, 74),
-          'U2': (84, 12), 'C6': (76, 18), 'C7': (94, 18), 'D4': (100, 12), 'U3': (112, 40), 'U1': (84, 98), 'R11': (68, 92), 'R12': (68, 100), 'R13': (68, 108), 'C3': (96, 104),
+          'U2': (92, 12), 'D10': (78, 12), 'C6': (82, 22), 'C7': (102, 18), 'D4': (106, 12), 'U3': (112, 40), 'U1': (84, 98), 'R11': (68, 92), 'R12': (68, 100), 'R13': (68, 108), 'C3': (96, 104),
           'R14': (110, 72), 'D3': (118, 82), 'R15': (124, 72), 'R16': (130, 72), 'R17': (110, 92), 'C4': (110, 102), 'R18': (124, 92), 'C5': (124, 102),
           'R23': (138, 92), 'R24': (143, 92), 'R25': (148, 92), 'J2': (146, 104)},
-    'L': {'X1': (12, 14), 'X2': (150, 14), 'F1': (126, 20), 'X3': (150, 30), 'K1': (40, 16), 'D1': (66, 18), 'U1': (92, 18), 'C1': (112, 16), 'J1': (150, 46), 'D5': (20, 30), 'R6': (26, 30), 'D4': (32, 30),
-          'D2': (48, 34), 'Q1': (47, 46), 'R1': (38, 38), 'R2': (60, 36), 'D3': (60, 50), 'C2': (66, 50), 'U2': (84, 46), 'R3': (100, 36), 'R4': (100, 50), 'R5': (106, 50), 'C3': (112, 50),
-          'D6': (20, 62), 'J2': (20, 76), 'U3': (50, 66), 'U4': (50, 78), 'U5': (50, 90), 'R7': (32, 66), 'R8': (32, 78), 'R9': (32, 92), 'D7': (32, 101), 'R11': (68, 86), 'U6': (100, 80), 'R10': (130, 74), 'C4': (136, 84), 'J3': (150, 84)},
+    'L': {'X1': (12, 14), 'X2': (150, 14), 'F1': (126, 20), 'X3': (150, 30), 'K1': (40, 16), 'D1': (66, 18), 'D8': (132, 32), 'U1': (92, 18), 'C1': (112, 16), 'J1': (150, 46), 'D5': (20, 30), 'R6': (26, 30), 'D4': (32, 30),
+          'D2': (48, 34), 'Q1': (47, 46), 'R1': (38, 38), 'J4': (26, 42), 'R2': (60, 36), 'D3': (60, 50), 'C2': (66, 50), 'U2': (84, 46), 'R3': (100, 34), 'R5': (100, 43), 'R12': (106, 43), 'R4': (100, 52), 'C3': (106, 52),
+          'D6': (20, 62), 'D9': (12, 66), 'J2': (20, 76), 'U3': (50, 66), 'U4': (50, 78), 'U5': (50, 90), 'R7': (32, 66), 'R8': (32, 78), 'R9': (32, 92), 'D7': (32, 101), 'R11': (68, 86), 'U6': (100, 80), 'R10': (130, 74), 'C4': (136, 84), 'J3': (150, 84)},
     'W': {'X1': (12, 14), 'X2': (12, 34), 'X3': (12, 54), 'D1': (50, 16), 'D2': (50, 36), 'X4': (84, 16), 'X5': (84, 36), 'D3': (40, 52), 'R1': (40, 62), 'U1': (58, 62), 'X6': (84, 62)},
 }
 TITEL = {
-    'S': ((8, 6, 'Netz + (24 V) schalten'), (8, 46, 'Akku + (42 V) schalten'), (8, 87, 'Ohne gültige Erkennung sperrt Q5 alles'), (76, 41, 'Zweite Sperre: Relais, schaltet ohne Strom'), (74, 6, 'Versorgung 5 V'), (100, 24, 'Steuerung'), (62, 86, 'Erkennung: Fenster in Hardware'),
-          (106, 64, 'Erkennung: Messpunkt'), (134, 86, 'Anzeige'), (142, 22, 'Zu den Kontakten'), (142, 54, 'Messmodul INA228 im Weg von Akku +'), (50, 24, 'Messen und Schützen')),
-    'L': ((8, 6, 'Weg des Ladestroms: Relais, Diode, Stromsensor, Akku'), (34, 28, 'Relais: zieht nur mit Netz + an'), (78, 32, 'Abschaltung bei 42,6 V, ohne Programm'), (8, 56, 'Erkennung'), (28, 60, 'Optokoppler zum Rechner'),
+    'S': ((8, 6, 'Netz + (24 V) schalten'), (8, 46, 'Akku + (42 V) schalten'), (8, 87, 'Ohne gültige Erkennung sperrt Q5 alles'), (76, 41, 'Zweite Sperre: Relais, schaltet ohne Strom'), (74, 6, 'Versorgung 5 V, hält bei einem Kurzschluss 0,25 s'), (100, 24, 'Steuerung'), (62, 86, 'Erkennung: Fenster in Hardware'),
+          (106, 64, 'Erkennung: Messpunkt'), (134, 86, 'Anzeige'), (142, 22, 'Zu den Kontakten'), (136, 54, 'Messmodul INA228 im Weg von Akku +'), (62, 14, 'Messen und Schützen'), (44, 19, 'Ableiten und melden')),
+    'L': ((8, 6, 'Weg des Ladestroms: Relais, Diode, Stromsensor, Akku'), (34, 28, 'Relais: zieht nur mit Netz + an'), (78, 28, 'Aus über 42,6 V und unter 25,5 V, ohne Programm'), (118, 26, 'Hält den Wandler vom Streifen fern'), (8, 56, 'Erkennung'), (28, 60, 'Optokoppler zum Rechner'),
           (92, 62, 'Kleiner Rechner am USB'), (142, 40, 'Zur PMU'), (142, 6, 'Zum Akku, höchstens 5 cm')),
     'W': ((6, 6, 'Es liefert die Seite mit der höheren Spannung'), (34, 46, 'Schaltet die PMU J9 ab, geht auch der 24/48 aus')),
 }
@@ -123,14 +123,13 @@ def blatt(name, teile):
             bib[art] = (f'(symbol "HomeMy:{art}" {namen}(in_bom yes) (on_board yes) (property "Reference" "{ref[0]}" (at 0 0 0) {SCHRIFT}) (property "Value" "{art}" (at 0 0 0) {SCHRIFT}) '
                         f'(property "Footprint" "" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes))) (symbol "{art}_0_1" {" ".join(bild)}) (symbol "{art}_1_1" {" ".join(stifte)}))')
         oben = max(p[1] for p in lage.values()) + G
-        tx, ty = (x, y - oben - 2.6) if len(lage) > 3 else (x + 2.6, y - 1.0)
-        recht = '' if len(lage) > 3 or art[0] == 'K' else ' (justify left)'
-        if art[0] == 'K': tx, ty = x, y - oben - 2.6
-        if t['fp'].startswith('Package_TO') or t['fp'].startswith('Resistor') or t['fp'].startswith('Capacitor') or t['fp'].startswith('Diode'): tx, ty, recht = x + (1.6 if t['fp'][0] in 'RCD' else 4.2), y - 1.0, ' (justify left)'
+        rechts = art in BILDER                                      # Name und Wert neben dem Sinnbild, bei Kästen darüber
+        tx, ty = (x + (4.2 if art in 'PN' else 1.6), y - 1.0) if rechts else (x, y - oben - 2.6)
+        recht = ' (justify left)' if rechts else ''
         eig = ''.join(f'(property "{k}" "{v}" (at {tx:.2f} {ty + dy:.2f} 0) (effects (font (size 1.27 1.27)){recht}{" (hide yes)" if weg else ""}))'
                       for k, v, dy, weg in (('Reference', ref, 0, False), ('Value', t['wert'], 2.0, False), ('Footprint', t['fp'], 0, True), ('Typ', t['typ'], 0, True)))
         stifte = ''.join(f'(pin "{nr}" (uuid "{uid(name, ref, nr)}"))' for nr in lage)
-        aus.append(f'(symbol (lib_id "HomeMy:{art}") (at {x:.2f} {y:.2f} 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "{uid(name, ref)}") {eig} {stifte} '
+        aus.append(f'(symbol (lib_id "HomeMy:{art}") (at {x:.2f} {y:.2f} 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp {"yes" if t.get("option") else "no"}) (uuid "{uid(name, ref)}") {eig} {stifte} '
                    f'(instances (project "{projekt}" (path "/{wurzel}" (reference "{ref}") (unit 1)))))')
         for nr, p in lage.items():
             enden.append((round(x + p[0], 2), round(y - p[1], 2), p[2], t['pins'][nr], ref, nr))
@@ -165,7 +164,7 @@ def blatt(name, teile):
         aus.append(f'(global_label "{netz}" (shape passive) (at {x:.2f} {y:.2f} {dreh}) (effects (font (size 1.27 1.27)) (justify {"right" if dreh in (180, 270) else "left"})) (uuid "{uid(name, "name", ref, nr)}"))')
     aus += [f'(text "{t}" (exclude_from_sim no) (at {x * G:.2f} {y * G:.2f} 0) (effects (font (size 2 2) (bold yes)) (justify left)) (uuid "{uid(name, "titel", x, y)}"))' for x, y, t in TITEL[name]]
     return (f'(kicad_sch (version 20250114) (generator "homemy_ladestation") (uuid "{wurzel}") (paper "{PAPIER[name][0]}") '
-            f'(title_block (title "HomeMy {NAMEN[name]}") (date "2027-01-01") (rev "1") (comment 1 "Erzeugt aus schaltung.py, nicht von Hand ändern") (comment 2 "Nichts davon ist gebaut oder gemessen"))\n'
+            f'(title_block (title "HomeMy {NAMEN[name]}") (date "2027-01-02") (rev "2") (comment 1 "Erzeugt aus schaltung.py, nicht von Hand ändern") (comment 2 "Nichts davon ist gebaut oder gemessen"))\n'
             f'(lib_symbols {" ".join(bib.values())})\n' + '\n'.join(aus) + '\n(sheet_instances (path "/" (page "1"))))\n'), projekt
 
 
