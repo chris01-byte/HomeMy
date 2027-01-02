@@ -614,6 +614,10 @@ STILL_AHEAD_HINT = AHEAD_HINT + " Räum es weg oder fahr HomeMY von Hand ein St�
 MISSING_INPUT_HINT = "Dem Kollisionsschutz fehlen Daten vom L2, HomeMY wartet darauf."
 MISSED_TOO_LONG_HINT = "Dem Kollisionsschutz fehlten zu lange Daten vom L2."
 PERSON_HINT = "Der Kollisionsschutz braucht eine Freigabe."
+# As the latch says it when something may be hidden beside the robot and it cannot go back to look again. Driven away by hand it opens by itself.
+TOO_CLOSE_TO_SEE = "too close to see"
+TOO_CLOSE_HINT = ("HomeMY steht so dicht an etwas, dass er es nicht mehr sieht. Fahr ihn bitte mit „Von Hand fahren“ etwa 30 cm davon weg "
+                  "und gib den Auftrag danach noch einmal.")
 DRIVE_HINT = "Der Antrieb antwortet nicht, HomeMY wartet darauf."
 # A reason of the motion gate: a motor does not answer the stop. Either it has no power, as while the switch of the prototype is
 # pressed, or it hears nothing any more and keeps its speed.

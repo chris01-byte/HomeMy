@@ -78,6 +78,8 @@ from homemy_mission.mission_core import (
     TABLE_PASSES,
     TABLE_RESULTS,
     TAKE,
+    TOO_CLOSE_HINT,
+    TOO_CLOSE_TO_SEE,
     WAITS_FOR_A_WAY_HINT,
     WAITS_FOR_IT_HINT,
     CommandError,
@@ -228,6 +230,7 @@ class MissionManager(Node):
         self.in_the_way = False             # whether the stop latch of the L2 waits for a clear way
         self.in_the_way_at = -math.inf      # when it last did, or the motion gate was closed because of something near
         self.missing, self.person_needed = "", False        # what the stop latch of the L2 waits for
+        self.too_close = False              # and it needs that person because the robot stands too close to something to see it
         self.last_status = None
         self.last_status_at = 0.0
 
@@ -336,6 +339,7 @@ class MissionManager(Node):
             self.in_the_way_at = time.monotonic()
         self.with_l2 = True
         self.missing, self.person_needed, self.in_the_way = latch_waits_for(message.data)
+        self.too_close = TOO_CLOSE_TO_SEE in message.data
         if self.mission is not None and self.mission.running:
             self.mission.protection(self.missing, time.monotonic())     # at once: a short gap is over before the next tick
 
@@ -715,7 +719,7 @@ class MissionManager(Node):
         if running and (arm := self._arm_missing()):
             return ARM_HINTS[arm]
         if self.person_needed:
-            return PERSON_HINT
+            return TOO_CLOSE_HINT if self.too_close else PERSON_HINT
         if running and (DOOR_PATH_SILENT in self.gate_reasons
                         or self.unanswered_since is not None and time.monotonic() - self.unanswered_since > self.policy.retry_wait_s):
             return PROGRAM_HINT
